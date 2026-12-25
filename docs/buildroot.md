@@ -67,8 +67,6 @@ xfel exec 0x43500000
 At the U-Boot prompt:
 
 ```text
-setenv initrd_high 0xffffffff
-setenv fdt_high 0xffffffff
 setenv bootargs "console=ttyS0,115200"
 bootz 0x46000000 0x49000000:<rootfs.cpio.gz_hex_size> 0x43000000
 ```

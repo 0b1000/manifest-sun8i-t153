@@ -52,13 +52,9 @@ cmd_xfel_ram() {
   echo "[RAM] Executing U-Boot @ DDR4 0x43500000..."
   "${xfel}" exec 0x43500000
 
+  # Addresses match net-boot and avoid 0x42100000..0x42400000 (E907 reserved memory).
   cat <<EOF
-Loaded into DDR4 (no flash touched). Addresses match net-boot
-(kernel_addr_r=0x46000000, fdt_addr_r=0x43000000, rootfs=0x49000000;
-avoids 0x42100000..0x42400000 E907 reserved memory and 0x43500000 u-boot.bin).
-At the U-Boot prompt run:
-  setenv initrd_high 0xffffffff
-  setenv fdt_high 0xffffffff
+Loaded into DDR4 (no flash touched). At the U-Boot prompt run:
   setenv bootargs "console=ttyS0,115200"
   bootz 0x46000000 0x49000000:${rfs_hex} 0x43000000
 EOF
