@@ -20,14 +20,14 @@ cmd_repo_status() {
 
 check_linux() {
   local linux_base
-  linux_base="$(resolve_base_tag "${LINUX_DIR}" base-v7.3.10 v7.3.10)"
+  linux_base="$(resolve_base_tag "${LINUX_DIR}")"
   echo "=== Linux checkpatch (--strict, base=${linux_base}) ==="
   (cd "${LINUX_DIR}" && ./scripts/checkpatch.pl --strict -g "${linux_base}..HEAD")
 }
 
 check_uboot() {
   local uboot_base
-  uboot_base="$(resolve_base_tag "${UBOOT_DIR}" base-v2026.10 v2026.10)"
+  uboot_base="$(resolve_base_tag "${UBOOT_DIR}")"
   echo "=== U-Boot checkpatch (base=${uboot_base}) ==="
   (cd "${UBOOT_DIR}" && ./scripts/checkpatch.pl -g "${uboot_base}..HEAD")
 }
@@ -53,14 +53,17 @@ replace_patches() {
 }
 
 cmd_repo_sync_patches() {
+  local linux_ver="${LINUX_DIR##*/linux-}"
+  [[ -n "${linux_ver}" && "${linux_ver}" != "${LINUX_DIR}" ]] || \
+    die "Cannot derive Linux version from LINUX_DIR='${LINUX_DIR}'."
   local br2_linux_patches="${BR2_EXT_DIR}/board/alientek/atk-dlt153s-nand/patches/linux"
   local br2_uboot_patches="${BR2_EXT_DIR}/board/alientek/atk-dlt153s-nand/patches/uboot"
-  local armbian_linux_patches="${ARMBIAN_DIR}/patch/kernel/archive/sun8i-t153-7.3"
+  local armbian_linux_patches="${ARMBIAN_DIR}/patch/kernel/archive/sun8i-t153-${linux_ver}"
   local armbian_uboot_patches="${ARMBIAN_DIR}/patch/u-boot/u-boot-sun8i-t153"
 
   local linux_base uboot_base tmp_dir
-  linux_base="$(resolve_base_tag "${LINUX_DIR}" base-v7.3.10 v7.3.10 1)"
-  uboot_base="$(resolve_base_tag "${UBOOT_DIR}" base-v2026.10 v2026.10 1)"
+  linux_base="$(resolve_base_tag "${LINUX_DIR}" 1)"
+  uboot_base="$(resolve_base_tag "${UBOOT_DIR}" 1)"
 
   tmp_dir="$(mktemp -d)"
   # Expand tmp_dir now so the trap still works after local scope exits.

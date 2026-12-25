@@ -7,12 +7,45 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 MAINLINE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-LINUX_DIR="${MAINLINE_DIR}/linux-7.3"
-UBOOT_DIR="${MAINLINE_DIR}/u-boot-2026.10"
-BR2_DIR="${MAINLINE_DIR}/buildroot-2025.02"
-BR2_EXT_DIR="${MAINLINE_DIR}/br2-sun8i-t153-2025.02"
-ARMBIAN_DIR="${MAINLINE_DIR}/armbian-build-26.5"
-ZEPHYR_DIR="${MAINLINE_DIR}/zephyr-4.5"
+MANIFEST_XML="${SCRIPT_DIR}/default.xml"
+
+load_manifest_paths() {
+  [[ -f "${MANIFEST_XML}" ]] || { echo "ERROR: Missing ${MANIFEST_XML}" >&2; exit 1; }
+  local content tag name rel var
+  content="$(<"${MANIFEST_XML}")"
+  # Strip XML comments (<!-- ... -->)
+  while [[ "${content}" == *"<!--"*"-->"* ]]; do
+    content="${content%%<!--*}${content#*-->}"
+  done
+  # Parse each <project ...> tag (handles multiline attributes and any order)
+  while [[ "${content}" =~ \<project[[:space:]]([^>]*) ]]; do
+    tag="${BASH_REMATCH[1]}"
+    content="${content#*"${BASH_REMATCH[0]}"}"
+    name=""
+    rel=""
+    [[ "${tag}" =~ (^|[[:space:]])name=\"([^\"]+)\" ]] && name="${BASH_REMATCH[2]}"
+    [[ "${tag}" =~ (^|[[:space:]])path=\"([^\"]+)\" ]] && rel="${BASH_REMATCH[2]}"
+    if [[ -n "${name}" && -n "${rel}" ]]; then
+      if [[ "${rel}" == /* || "/${rel}/" == */../* ]]; then
+        echo "ERROR: unsafe path '${rel}' for project '${name}' in ${MANIFEST_XML}" >&2
+        exit 1
+      fi
+      case "${name}" in
+        linux-sun8i-t153)         LINUX_DIR="${MAINLINE_DIR}/${rel}" ;;
+        u-boot-sun8i-t153)        UBOOT_DIR="${MAINLINE_DIR}/${rel}" ;;
+        buildroot)                BR2_DIR="${MAINLINE_DIR}/${rel}" ;;
+        br2-sun8i-t153)           BR2_EXT_DIR="${MAINLINE_DIR}/${rel}" ;;
+        armbian-build-sun8i-t153) ARMBIAN_DIR="${MAINLINE_DIR}/${rel}" ;;
+        zephyr-sun8i-t153)        ZEPHYR_DIR="${MAINLINE_DIR}/${rel}" ;;
+      esac
+    fi
+  done
+  for var in LINUX_DIR UBOOT_DIR BR2_DIR BR2_EXT_DIR ARMBIAN_DIR ZEPHYR_DIR; do
+    [[ -n "${!var:-}" ]] || { echo "ERROR: Failed to resolve ${var} from ${MANIFEST_XML}" >&2; exit 1; }
+  done
+}
+
+load_manifest_paths
 ZEPHYR_MOD_DIR="${MAINLINE_DIR}/zephyr-modules"
 
 # Load optional git-ignored local overrides (e.g. NET_*, OUT_DIR, toolchain paths)
@@ -28,9 +61,11 @@ fi
 OUT_DIR="${OUT_DIR:-${MAINLINE_DIR}/out}"
 JOBS="${JOBS:-$(nproc)}"
 
+LINUX_NAME="$(basename "${LINUX_DIR}")"
+UBOOT_NAME="$(basename "${UBOOT_DIR}")"
 BR2_OUT="${BR2_OUT:-${OUT_DIR}/buildroot-mainline}"
-LINUX_OUT="${LINUX_OUT:-${OUT_DIR}/linux-7.3}"
-UBOOT_OUT="${UBOOT_OUT:-${OUT_DIR}/u-boot-2026.10}"
+LINUX_OUT="${LINUX_OUT:-${OUT_DIR}/${LINUX_NAME}}"
+UBOOT_OUT="${UBOOT_OUT:-${OUT_DIR}/${UBOOT_NAME}}"
 
 ZEPHYR_VENV="${ZEPHYR_VENV:-${HOME}/.local/share/zephyr-venv}"
 ZEPHYR_SDK_INSTALL_DIR="${ZEPHYR_SDK_INSTALL_DIR:-${HOME}/.local/opt/zephyr-sdk-1.0.1}"
@@ -65,44 +100,44 @@ source "${SCRIPT_DIR}/scripts/xfel.sh"
 source "${SCRIPT_DIR}/scripts/netboot.sh"
 
 usage_kernel() {
-  cat <<'EOF'
+  cat <<EOF
 Usage: ./build.sh kernel <action> [args...]
 
   build                     Configure (sunxi_defconfig + linux.fragment) and build zImage/DTBs/modules
-  make [--] [args...]       Run make in linux-7.3 with ARCH/CROSS_COMPILE/O preset
+  make [--] [args...]       Run make in ${LINUX_NAME} with ARCH/CROSS_COMPILE/O preset
   check                     Run scripts/checkpatch.pl --strict against base tag
-  clean                     Remove out/linux-7.3
+  clean                     Remove out/${LINUX_NAME}
 EOF
 }
 
 usage_uboot() {
-  cat <<'EOF'
+  cat <<EOF
 Usage: ./build.sh uboot <action> [args...]
 
   build                     Configure (defconfig + uboot.fragment) and build SPL/Proper/FIT
-  make [--] [args...]       Run make in u-boot-2026.10 with ARCH/CROSS_COMPILE/O preset
+  make [--] [args...]       Run make in ${UBOOT_NAME} with ARCH/CROSS_COMPILE/O preset
   check                     Run scripts/checkpatch.pl against base tag
-  clean                     Remove out/u-boot-2026.10
+  clean                     Remove out/${UBOOT_NAME}
 EOF
 }
 
 usage_buildroot() {
-  cat <<'EOF'
+  cat <<EOF
 Usage: ./build.sh buildroot <action> [args...]
 
   build [local|tar]         Configure and build Buildroot (default: local via local.mk)
-  make [--] [args...]       Run make in buildroot-2025.02 with O/BR2_EXTERNAL preset
+  make [--] [args...]       Run make in $(basename "${BR2_DIR}") with O/BR2_EXTERNAL preset
                             (attaches local.mk by default; set BR2_MODE=tar to omit)
   clean                     Remove out/buildroot-mainline
 EOF
 }
 
 usage_armbian() {
-  cat <<'EOF'
+  cat <<EOF
 Usage: ./build.sh armbian <action> [args...]
 
   build [all|kernel|uboot]  Build Armbian image or .deb packages (default: all)
-  exec [--] <args...>       Run ./compile.sh <args...> in armbian-build-26.5
+  exec [--] <args...>       Run ./compile.sh <args...> in $(basename "${ARMBIAN_DIR}")
 EOF
 }
 

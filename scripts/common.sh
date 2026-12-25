@@ -49,26 +49,28 @@ detect_xfel() {
 }
 
 resolve_base_tag() {
-  local repo="$1" tag_a="$2" tag_b="$3" allow_fetch="${4:-0}"
-  if git -C "${repo}" rev-parse -q --verify "refs/tags/${tag_a}" >/dev/null; then
-    echo "${tag_a}"
-    return 0
-  fi
-  if git -C "${repo}" rev-parse -q --verify "refs/tags/${tag_b}" >/dev/null; then
-    echo "${tag_b}"
+  local repo="$1" allow_fetch="${2:-0}"
+  local tags tag
+  tags="$(git -C "${repo}" tag --merged HEAD --sort=-version:refname -l 'base-*')"
+  tag="${tags%%$'\n'*}"
+  if [[ -n "${tag}" ]]; then
+    echo "${tag}"
     return 0
   fi
   if [[ "$(git -C "${repo}" rev-parse --is-shallow-repository 2>/dev/null || echo false)" == "true" ]]; then
-    die "${repo} is a shallow clone (clone-depth=\"1\") and lacks tag ${tag_a}. Switch to dev.xml (repo init -m dev.xml && repo sync -j4) or unshallow and fetch ${tag_a}."
+    die "${repo} is a shallow clone (clone-depth=\"1\") and lacks a base-* tag. Switch to dev.xml (repo init -m dev.xml && repo sync -j4) or unshallow and fetch tags."
   fi
   if [[ "${allow_fetch}" == "1" ]] && \
-     git -C "${repo}" remote get-url github >/dev/null 2>&1 && \
-     git -C "${repo}" fetch -q github "refs/tags/${tag_a}:refs/tags/${tag_a}" 2>/dev/null && \
-     git -C "${repo}" rev-parse -q --verify "refs/tags/${tag_a}" >/dev/null; then
-    echo "${tag_a}"
-    return 0
+     git -C "${repo}" remote get-url github >/dev/null 2>&1; then
+    git -C "${repo}" fetch -q --tags github 2>/dev/null || true
+    tags="$(git -C "${repo}" tag --merged HEAD --sort=-version:refname -l 'base-*')"
+    tag="${tags%%$'\n'*}"
+    if [[ -n "${tag}" ]]; then
+      echo "${tag}"
+      return 0
+    fi
   fi
-  die "Neither tag ${tag_a} nor ${tag_b} found in ${repo}. Fetch tags or switch to dev.xml."
+  die "No merged base-* tag found in ${repo}. Fetch tags or switch to dev.xml."
 }
 
 assert_safe_rm_target() {
