@@ -1,0 +1,96 @@
+# Buildroot
+
+Upstream Buildroot with the `br2-sun8i-t153` external tree, producing SPI-NAND UBI/UBIFS, initramfs, and SD card images for the **Alientek ATK-DLT153S-NAND (`sun8i-t153`)**. See [Workspace Layout](../README.md#workspace-layout) and `default.xml` for current versions, directories, and tags.
+
+- **Upstream Buildroot**: `buildroot.org/buildroot` (unmodified)
+- **External tree**: `0b1000/br2-sun8i-t153` (branch `main`)
+- **Defconfig**: `alientek_atk_dlt153s_nand_defconfig`
+- **SPI-NAND target**: `GD5F4GM8UEYIG` (512 MiB, PEB 128 KiB, Page 2048B, LEB 126976B)
+- **Toolchain**: built-in **Arm ARM 14.2.rel1** prebuilt toolchain (`BR2_TOOLCHAIN_EXTERNAL_ARM_ARM=y`), downloaded automatically from `developer.arm.com` on first build
+
+## 1. Host Prerequisites
+
+Install the common base packages, Buildroot extra packages (`unzip`, `file`, `patch`, `sed`, `libusb-1.0-0-dev`), and `xfel` following [setup.md](setup.md#1-common-base-packages), [setup.md#2-armv7-toolchain--xfel](setup.md#2-armv7-toolchain--xfel), and [setup.md#3-per-component-extra-packages](setup.md#3-per-component-extra-packages).
+
+## 2. Build Modes
+
+Run all commands from the project root directory (`./build.sh` resolves repo directories from `default.xml`):
+
+### Mode A: Fast Local Development Build (`local.mk` override)
+
+Builds directly from the local Linux and U-Boot working trees using `LINUX_OVERRIDE_SRCDIR` and `UBOOT_OVERRIDE_SRCDIR`:
+
+```bash
+./build.sh buildroot build local
+```
+
+### Mode B: Reproducible Upstream Tarball + Patchset Build
+
+Omits `BR2_PACKAGE_OVERRIDE_FILE`. Buildroot downloads the upstream Linux and U-Boot tarballs pinned in `alientek_atk_dlt153s_nand_defconfig` and applies the patches stored in `<br2-ext>/board/alientek/atk-dlt153s-nand/patches/{linux,uboot}/` (keep them in sync with `./build.sh repo sync-patches`):
+
+```bash
+./build.sh buildroot build tar
+```
+
+For targeted `make` invocations (for example `menuconfig` or `uboot-reconfigure`), use `./build.sh buildroot make <args...>` (defaults to `BR2_MODE=local`; prefix `BR2_MODE=tar` to omit `local.mk`).
+
+## 3. Generated Images (`out/buildroot-mainline/images/`)
+
+| File | Description |
+| :--- | :--- |
+| `sunxi-spl.bin` | Open-source U-Boot SPL (SRAM `0x40000`, DDR4 512 MiB init) |
+| `u-boot.bin` | Mainline U-Boot Proper (`0x43500000`) |
+| `u-boot-sunxi-with-spl.bin` | Combined SPL + U-Boot FIT image |
+| `u-boot-sunxi-with-spl.fit.fit` | U-Boot Proper FIT image (`mtd1` @ `0x40000`) |
+| `kernel.itb` | SHA256-verified FIT image containing `zImage` + DTB (`mtd3`) |
+| `zImage` | Mainline Linux compressed ARM kernel |
+| `sun8i-t153-atk-dlt153s-nand.dtb` | Board device tree with 5 SPI-NAND `fixed-partitions` |
+| `rootfs.cpio.gz` | Gzipped initramfs for zero-flash `xfel` RAM boot |
+| `rootfs.ubifs` / `rootfs.ubi` | SPI-NAND UBIFS/UBI image (`PEB=128KiB`, `Page=2048B`, `LEB=126976B`) |
+| `sdcard.img` | Bootable SD card image (`u-boot-sunxi-with-spl.bin` + ext4 rootfs) |
+
+## 4. Safe RAM-Only Boot via `xfel`
+
+With the board in FEL mode (zero flash modification):
+
+```bash
+IMG=out/buildroot-mainline/images
+
+xfel ddr atk-dlt153s
+xfel write 0x43500000 "$IMG/u-boot.bin"
+xfel write 0x46000000 "$IMG/zImage"
+xfel write 0x43000000 "$IMG/sun8i-t153-atk-dlt153s-nand.dtb"
+xfel write 0x49000000 "$IMG/rootfs.cpio.gz"
+xfel exec 0x43500000
+```
+
+At the U-Boot prompt:
+
+```text
+setenv initrd_high 0xffffffff
+setenv fdt_high 0xffffffff
+setenv bootargs "console=ttyS0,115200"
+bootz 0x46000000 0x49000000:<rootfs.cpio.gz_hex_size> 0x43000000
+```
+
+## 5. Flash SPI-NAND via `xfel`
+
+Enter FEL mode first (for example, run `reboot efex` on the board). Partition offsets match [u-boot.md#4-spi-nand-layout--safe-testing](u-boot.md#4-spi-nand-layout--safe-testing) (`mtd0`–`mtd4`). **Confirm target partition backups before erasing.**
+
+```bash
+IMG=out/buildroot-mainline/images
+
+xfel spinand erase 0x0 0x40000 && \
+  xfel spinand write 0x0 "$IMG/sunxi-spl.bin" && \
+  xfel spinand write 0x20000 "$IMG/sunxi-spl.bin"
+xfel spinand erase 0x40000 0x180000 && \
+  xfel spinand write 0x40000 "$IMG/u-boot-sunxi-with-spl.fit.fit"
+xfel spinand erase 0x1c0000 0x40000
+xfel spinand erase 0x200000 0xa00000 && \
+  xfel spinand write 0x200000 "$IMG/kernel.itb"
+xfel spinand erase 0xc00000 0x1f400000 && \
+  xfel spinand write 0xc00000 "$IMG/rootfs.ubi"
+xfel reset
+```
+
+For serial adapter tips, see [`../README.md`](../README.md#serial-consoles); for bring-up status and open tasks, see [`../MAINLINE_UPSTREAM_PROGRESS.md`](../MAINLINE_UPSTREAM_PROGRESS.md).
