@@ -12,15 +12,16 @@ setup_zephyr_env() {
   export ZEPHYR_MODULES="${ZEPHYR_MOD_DIR}/modules/lib/open-amp;${ZEPHYR_MOD_DIR}/modules/hal/libmetal"
 }
 
-prepare_jp2_files() {
+prepare_expansion_files() {
   mkdir -p "${OUT_DIR}"
-  cat > "${OUT_DIR}/jp2.conf" <<'EOF'
+  cat > "${OUT_DIR}/expansion.conf" <<'EOF'
 CONFIG_GPIO=y
 CONFIG_SPI=y
 CONFIG_I2C=y
 CONFIG_CAN=y
 EOF
-  cat > "${OUT_DIR}/jp2.overlay" <<'EOF'
+  cat > "${OUT_DIR}/expansion.overlay" <<'EOF'
+&spi2  { status = "okay"; };
 &uart7 { status = "okay"; };
 &i2c1  { status = "okay"; };
 &i2c4  { status = "okay"; };
@@ -81,17 +82,17 @@ build_zephyr_target() {
         "${OUT_DIR}/zephyr-atk-rpmsg-echo" \
         rpmsg_echo
       ;;
-    jp2)
-      prepare_jp2_files
-      build_zephyr_one jp2-all-drivers "${ZEPHYR_DIR}/samples/hello_world" \
-        "${OUT_DIR}/zephyr-atk-jp2" \
-        -DEXTRA_CONF_FILE="${OUT_DIR}/jp2.conf" \
-        -DDTC_OVERLAY_FILE="${OUT_DIR}/jp2.overlay"
+    expansion)
+      prepare_expansion_files
+      build_zephyr_one expansion-all-drivers "${ZEPHYR_DIR}/samples/hello_world" \
+        "${OUT_DIR}/zephyr-atk-expansion" \
+        -DEXTRA_CONF_FILE="${OUT_DIR}/expansion.conf" \
+        -DDTC_OVERLAY_FILE="${OUT_DIR}/expansion.overlay"
       ;;
     all)
       build_zephyr_target hello
       build_zephyr_target rpmsg
-      build_zephyr_target jp2
+      build_zephyr_target expansion
       ;;
     *)
       if [[ -d "${target}" ]]; then
@@ -100,7 +101,7 @@ build_zephyr_target() {
         app_name="$(basename -- "${abs_src}")"
         build_zephyr_fw "${abs_src}" "${OUT_DIR}/zephyr-atk-app-${app_name}" "${app_name}"
       else
-        die "Unknown zephyr target '${target}' (expected: rpmsg, hello, jp2, all, or an app directory)"
+        die "Unknown zephyr target '${target}' (expected: rpmsg, hello, expansion, all, or an app directory)"
       fi
       ;;
   esac
@@ -110,10 +111,10 @@ zephyr_build() {
   local target
   target="$(resolve_zephyr_default "${1:-}")"
   case "${target}" in
-    rpmsg|hello|jp2|all) ;;
+    rpmsg|hello|expansion|all) ;;
     *)
       [[ -d "${target}" ]] || \
-        die "Unknown zephyr target '${target}' (expected: rpmsg, hello, jp2, all, or an app directory)"
+        die "Unknown zephyr target '${target}' (expected: rpmsg, hello, expansion, all, or an app directory)"
       ;;
   esac
   setup_zephyr_env
@@ -134,19 +135,19 @@ zephyr_menuconfig() {
       src="${ZEPHYR_DIR}/samples/boards/alientek/atk_dlt153s_nand/rpmsg_echo"
       bdir="${OUT_DIR}/zephyr-atk-rpmsg-echo"
       ;;
-    jp2)
-      prepare_jp2_files
-      name="jp2-all-drivers"
+    expansion)
+      prepare_expansion_files
+      name="expansion-all-drivers"
       src="${ZEPHYR_DIR}/samples/hello_world"
-      bdir="${OUT_DIR}/zephyr-atk-jp2"
-      extra=(-DEXTRA_CONF_FILE="${OUT_DIR}/jp2.conf" -DDTC_OVERLAY_FILE="${OUT_DIR}/jp2.overlay")
+      bdir="${OUT_DIR}/zephyr-atk-expansion"
+      extra=(-DEXTRA_CONF_FILE="${OUT_DIR}/expansion.conf" -DDTC_OVERLAY_FILE="${OUT_DIR}/expansion.overlay")
       ;;
     all)
-      die "Cannot run menuconfig for 'all' (expected: rpmsg, hello, jp2, or an app directory)"
+      die "Cannot run menuconfig for 'all' (expected: rpmsg, hello, expansion, or an app directory)"
       ;;
     *)
       [[ -d "${target}" ]] || \
-        die "Unknown zephyr target '${target}' (expected: rpmsg, hello, jp2, or an app directory)"
+        die "Unknown zephyr target '${target}' (expected: rpmsg, hello, expansion, or an app directory)"
       src="$(readlink -f -- "${target}")"
       [[ -f "${src}/CMakeLists.txt" ]] || die "Missing CMakeLists.txt in Zephyr app directory: ${src}"
       name="$(basename -- "${src}")"
@@ -162,8 +163,8 @@ zephyr_menuconfig() {
 
 zephyr_clean() {
   assert_safe_rm_target "${OUT_DIR}"
-  rm -rf -- "${OUT_DIR}/zephyr-atk-"* "${OUT_DIR}/amp_rv0.bin" "${OUT_DIR}/jp2.conf" "${OUT_DIR}/jp2.overlay"
-  echo "Cleaned: zephyr (${OUT_DIR}/zephyr-atk-*, amp_rv0.bin, jp2.*)"
+  rm -rf -- "${OUT_DIR}/zephyr-atk-"* "${OUT_DIR}/amp_rv0.bin" "${OUT_DIR}/expansion.conf" "${OUT_DIR}/expansion.overlay"
+  echo "Cleaned: zephyr (${OUT_DIR}/zephyr-atk-*, amp_rv0.bin, expansion.*)"
 }
 
 cmd_zephyr() {

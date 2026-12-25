@@ -87,7 +87,7 @@ tar -xf "$HOME/.local/opt/zephyr-sdk-1.0.1_linux-x86_64_minimal.tar.xz" -C "$HOM
 
 > If your distro's default `python3` is older than `3.12`, invoke `python3.12 -m venv ...` (or install Python `3.12` via `deadsnakes` / `pyenv`). Pass `-h` to `./setup.sh` only if you also need the SDK's standalone host tools.
 
-Then proceed to [zephyr.md](zephyr.md) for environment variables, builds, `JP2` overlays, and RPMsg verification.
+Then proceed to [zephyr.md](zephyr.md) for environment variables, builds, expansion header overlays, and RPMsg verification.
 
 ## 5. Review, Schema & On-Board Verification Tools (Optional)
 

@@ -18,18 +18,18 @@ Complete [setup.md#4-zephyr-e907-setup](setup.md#4-zephyr-e907-setup) first.
 Run from the project root directory (`./build.sh` resolves `ZEPHYR_BASE` from `default.xml` and strips `rpmsg_echo` into `out/amp_rv0.bin`):
 
 ```bash
-./build.sh zephyr build rpmsg    # or: hello | jp2 | all
+./build.sh zephyr build rpmsg    # or: hello | expansion | all
 ```
 
 If invoking `cmake` manually, export `ZEPHYR_BASE` (pointing to your `<zephyr-dir>`), `ZEPHYR_MODULES`, `ZEPHYR_TOOLCHAIN_VARIANT=zephyr`, and `ZEPHYR_SDK_INSTALL_DIR` (defaults are configured in `manifest/build.sh` and overridable via `manifest/.env.local`).
 
-## 3. Optional Features & `JP2` Expansion Overlays
+## 3. Optional Features & Expansion Header Overlays
 
-- **GPIO / SPI (`JP2`)**: `gpioa/b/d/e/j/k` and `spi2` (`PE1`–`PE4`, unused by Linux) default to `okay`. Do **not** touch `PK10` (owned by Linux `pwm0_ch6_pk_pins`) or clear bank-wide GPIO IRQ registers shared with Linux (for example `PJ0` `hp-det`).
+- **GPIO (expansion header)**: `gpioa/b/d/e/j/k` default to `okay`. Do **not** touch `PK10` (owned by Linux `pwm0_ch6_pk_pins`) or clear bank-wide GPIO IRQ registers shared with Linux (for example `PJ0` `hp-det`).
 - **Hardware FPU (F/D)**: Board default is `CONFIG_FPU=n` (`rv32imac`/`ilp32`) for minimal footprint. Applications may enable `CONFIG_FPU=y` and `CONFIG_FPU_SHARING=y` (`rv32imafdc`/`ilp32d`).
-- **Linux-owned `JP2` peripherals**: `uart7`, `i2c1`, `i2c4`, and `can1` default to `disabled` to avoid dual-core conflicts. Enable them only after disabling the corresponding node in Linux. See `<zephyr-dir>/boards/alientek/atk_dlt153s_nand/doc/index.rst` for complete pin/CCU/IRQ tables and pending 1.8 V `IRQ-IO` schematic mapping.
+- **Linux-owned expansion header peripherals**: `spi2`, `uart7`, `i2c1`, `i2c4`, and `can1` default to `disabled` to avoid dual-core clock/pinmux conflicts (`spi2` is used by the Linux ESP-Hosted overlay). Enable them only after disabling the corresponding node in Linux. See `<zephyr-dir>/boards/alientek/atk_dlt153s_nand/doc/index.rst` for complete pin/CCU/IRQ tables and pending 1.8 V `IRQ-IO` schematic mapping.
 
-Use `./build.sh zephyr build jp2` to compile-check all four drivers (`CONFIG_GPIO`/`SPI`/`I2C`/`CAN`) with the generated `out/jp2.conf` and `out/jp2.overlay`.
+Use `./build.sh zephyr build expansion` to compile-check all four drivers (`CONFIG_GPIO`/`SPI`/`I2C`/`CAN`) with the generated `out/expansion.conf` and `out/expansion.overlay`.
 
 ## 4. Load & Verify on Linux
 

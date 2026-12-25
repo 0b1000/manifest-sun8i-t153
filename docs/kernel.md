@@ -32,7 +32,7 @@ Key outputs under `out/<linux-dir>/arch/arm/boot/`:
 - `dts/allwinner/sun8i-t153-atk-dlt153s-nand-rgb-7-600p.dtbo` — optional RGB LCD overlay (SDK placeholder overlay composite target; actual board has no such panel)
 
 > **Important E907 / Zephyr coupling**:
-> - Changing `reserved-memory` (`0x42100000`–`0x42400000`) or shared `JP2` pins/peripherals affects Zephyr E907 (see [zephyr.md](zephyr.md)).
+> - Changing `reserved-memory` (`0x42100000`–`0x42400000`) or shared expansion header pins/peripherals affects Zephyr E907 (see [zephyr.md](zephyr.md)).
 > - Keep U-Boot's `dts/upstream/` in sync after board DTS edits (see [u-boot.md#3-static-check--patch-export](u-boot.md#3-static-check--patch-export)).
 > - Keep `sunxi_defconfig` untouched; distro `=y`/`=m` policy lives in Buildroot's `linux.fragment` and Armbian's `sun8i-t153.conf`.
 

@@ -13,14 +13,14 @@
 | [`docs/u-boot.md`](docs/u-boot.md) | **U-Boot** | Open-source SPL + ARMv7 PSCI v1.0 + U-Boot Proper build, SPI-NAND layout, and `xfel` testing |
 | [`docs/buildroot.md`](docs/buildroot.md) | **Buildroot** | `local.mk` vs reproducible tarball builds, image list, `xfel` RAM boot, and SPI-NAND flashing |
 | [`docs/armbian.md`](docs/armbian.md) | **Armbian** | TF card image build (`trixie`, minimal CLI) and in-place `.deb` upgrades |
-| [`docs/zephyr.md`](docs/zephyr.md) | **Zephyr RTOS** (E907) | From-scratch SDK/venv setup, `hello_world` & `rpmsg_echo`, `JP2` overlays, and `/dev/rpmsg0` echo test |
+| [`docs/zephyr.md`](docs/zephyr.md) | **Zephyr RTOS** (E907) | From-scratch SDK/venv setup, `hello_world` & `rpmsg_echo`, expansion header overlays, and `/dev/rpmsg0` echo test |
 
 ### Additional References
 
 | Document | Audience | Contents |
 | :--- | :--- | :--- |
 | [`MAINLINE_UPSTREAM_PROGRESS.md`](MAINLINE_UPSTREAM_PROGRESS.md) | Status & notes (Chinese, `dev.xml`) | Porting goals, hardware memory map & traps, partition layout, verified matrix, and open tasks |
-| `<zephyr-dir>/boards/alientek/atk_dlt153s_nand/doc/index.rst` | Zephyr E907 board docs | Board features, shared memory map, and `JP2` pin/CCU/IRQ table |
+| `<zephyr-dir>/boards/alientek/atk_dlt153s_nand/doc/index.rst` | Zephyr E907 board docs | Board features, shared memory map, and expansion header pin/CCU/IRQ table |
 | `<zephyr-dir>/samples/boards/alientek/atk_dlt153s_nand/rpmsg_echo/README.rst` | OpenAMP RPMsg sample | Minimal bidirectional echo sample reference |
 
 ## Quick Lifecycle CLI (`./build.sh`)
