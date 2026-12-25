@@ -152,6 +152,8 @@ Usage: ./build.sh zephyr <action> [args...]
   build [rpmsg|hello|jp2|all|<app-dir>]
                             Build Zephyr E907 target(s); rpmsg/<app-dir> strips -> out/amp_rv0.bin
                             (default: ZEPHYR_APP_SRC if set, else rpmsg)
+  menuconfig [rpmsg|hello|jp2|<app-dir>]
+                            Open Zephyr Kconfig menuconfig (auto-configures if needed)
   clean                     Remove out/zephyr-atk-*, amp_rv0.bin, and jp2.*
 EOF
 }
@@ -218,7 +220,7 @@ Components:
   uboot     build | make [--] [args...] | check | clean
   buildroot build [local|tar] | make [--] [args...] | clean
   armbian   build [all|kernel|uboot] | exec [--] <compile.sh args...>
-  zephyr    build [rpmsg|hello|jp2|all] | clean
+  zephyr    build [rpmsg|hello|jp2|all|<app-dir>] | menuconfig [target] | clean
 
 Workspace & Devices:
   repo      status | check | sync-patches

@@ -12,14 +12,36 @@ setup_zephyr_env() {
   export ZEPHYR_MODULES="${ZEPHYR_MOD_DIR}/modules/lib/open-amp;${ZEPHYR_MOD_DIR}/modules/hal/libmetal"
 }
 
-build_zephyr_one() {
+prepare_jp2_files() {
+  mkdir -p "${OUT_DIR}"
+  cat > "${OUT_DIR}/jp2.conf" <<'EOF'
+CONFIG_GPIO=y
+CONFIG_SPI=y
+CONFIG_I2C=y
+CONFIG_CAN=y
+EOF
+  cat > "${OUT_DIR}/jp2.overlay" <<'EOF'
+&uart7 { status = "okay"; };
+&i2c1  { status = "okay"; };
+&i2c4  { status = "okay"; };
+&can1  { status = "okay"; };
+EOF
+}
+
+configure_zephyr_one() {
   local name="$1" src="$2" bdir="$3"
   shift 3
-  echo "=== Building Zephyr target: ${name} ==="
+  echo "=== Configuring Zephyr target: ${name} ==="
   cmake -B "${bdir}" -S "${src}" -GNinja \
     -DBOARD=atk_dlt153s_nand/t153/e907 \
     -DZEPHYR_MODULES="${ZEPHYR_MODULES}" \
     "$@"
+}
+
+build_zephyr_one() {
+  local name="$1" src="$2" bdir="$3"
+  shift 3
+  configure_zephyr_one "${name}" "${src}" "${bdir}" "$@"
   cmake --build "${bdir}"
 }
 
@@ -32,6 +54,18 @@ build_zephyr_fw() {
   build_zephyr_one "${label}" "${src}" "${bdir}"
   "${strip_bin}" -o "${OUT_DIR}/amp_rv0.bin" "${bdir}/zephyr/zephyr.elf"
   echo "OK: ${OUT_DIR}/amp_rv0.bin"
+}
+
+resolve_zephyr_default() {
+  local target="${1:-}"
+  if [[ -z "${target}" ]]; then
+    if [[ -n "${ZEPHYR_APP_SRC:-}" ]]; then
+      target="${ZEPHYR_APP_SRC}"
+    else
+      target="rpmsg"
+    fi
+  fi
+  echo "${target}"
 }
 
 build_zephyr_target() {
@@ -48,19 +82,7 @@ build_zephyr_target() {
         rpmsg_echo
       ;;
     jp2)
-      mkdir -p "${OUT_DIR}"
-      cat > "${OUT_DIR}/jp2.conf" <<'EOF'
-CONFIG_GPIO=y
-CONFIG_SPI=y
-CONFIG_I2C=y
-CONFIG_CAN=y
-EOF
-      cat > "${OUT_DIR}/jp2.overlay" <<'EOF'
-&uart7 { status = "okay"; };
-&i2c1  { status = "okay"; };
-&i2c4  { status = "okay"; };
-&can1  { status = "okay"; };
-EOF
+      prepare_jp2_files
       build_zephyr_one jp2-all-drivers "${ZEPHYR_DIR}/samples/hello_world" \
         "${OUT_DIR}/zephyr-atk-jp2" \
         -DEXTRA_CONF_FILE="${OUT_DIR}/jp2.conf" \
@@ -85,14 +107,8 @@ EOF
 }
 
 zephyr_build() {
-  local target="${1:-}"
-  if [[ -z "${target}" ]]; then
-    if [[ -n "${ZEPHYR_APP_SRC:-}" ]]; then
-      target="${ZEPHYR_APP_SRC}"
-    else
-      target="rpmsg"
-    fi
-  fi
+  local target
+  target="$(resolve_zephyr_default "${1:-}")"
   case "${target}" in
     rpmsg|hello|jp2|all) ;;
     *)
@@ -102,6 +118,46 @@ zephyr_build() {
   esac
   setup_zephyr_env
   build_zephyr_target "${target}"
+}
+
+zephyr_menuconfig() {
+  local target name src bdir extra=()
+  target="$(resolve_zephyr_default "${1:-}")"
+  case "${target}" in
+    hello)
+      name="hello"
+      src="${ZEPHYR_DIR}/samples/hello_world"
+      bdir="${OUT_DIR}/zephyr-atk-hello"
+      ;;
+    rpmsg)
+      name="rpmsg_echo"
+      src="${ZEPHYR_DIR}/samples/boards/alientek/atk_dlt153s_nand/rpmsg_echo"
+      bdir="${OUT_DIR}/zephyr-atk-rpmsg-echo"
+      ;;
+    jp2)
+      prepare_jp2_files
+      name="jp2-all-drivers"
+      src="${ZEPHYR_DIR}/samples/hello_world"
+      bdir="${OUT_DIR}/zephyr-atk-jp2"
+      extra=(-DEXTRA_CONF_FILE="${OUT_DIR}/jp2.conf" -DDTC_OVERLAY_FILE="${OUT_DIR}/jp2.overlay")
+      ;;
+    all)
+      die "Cannot run menuconfig for 'all' (expected: rpmsg, hello, jp2, or an app directory)"
+      ;;
+    *)
+      [[ -d "${target}" ]] || \
+        die "Unknown zephyr target '${target}' (expected: rpmsg, hello, jp2, or an app directory)"
+      src="$(readlink -f -- "${target}")"
+      [[ -f "${src}/CMakeLists.txt" ]] || die "Missing CMakeLists.txt in Zephyr app directory: ${src}"
+      name="$(basename -- "${src}")"
+      bdir="${OUT_DIR}/zephyr-atk-app-${name}"
+      ;;
+  esac
+  setup_zephyr_env
+  if [[ ! -f "${bdir}/build.ninja" ]]; then
+    configure_zephyr_one "${name}" "${src}" "${bdir}" ${extra[@]+"${extra[@]}"}
+  fi
+  cmake --build "${bdir}" --target menuconfig
 }
 
 zephyr_clean() {
@@ -115,6 +171,7 @@ cmd_zephyr() {
   shift || true
   case "${sub}" in
     build)           zephyr_build "$@" ;;
+    menuconfig)      zephyr_menuconfig "$@" ;;
     clean)           zephyr_clean ;;
     help|-h|--help)  usage_zephyr ;;
     *)               usage_zephyr >&2; die "Unknown zephyr action '${sub}'" ;;
