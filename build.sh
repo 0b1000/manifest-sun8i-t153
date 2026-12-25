@@ -149,8 +149,9 @@ usage_zephyr() {
   cat <<'EOF'
 Usage: ./build.sh zephyr <action> [args...]
 
-  build [rpmsg|hello|jp2|all]
-                            Build Zephyr E907 target(s) and strip rpmsg -> out/amp_rv0.bin (default: rpmsg)
+  build [rpmsg|hello|jp2|all|<app-dir>]
+                            Build Zephyr E907 target(s); rpmsg/<app-dir> strips -> out/amp_rv0.bin
+                            (default: ZEPHYR_APP_SRC if set, else rpmsg)
   clean                     Remove out/zephyr-atk-*, amp_rv0.bin, and jp2.*
 EOF
 }
@@ -226,13 +227,13 @@ Workspace & Devices:
   serial    uart0 [baud] | uart2 [baud]
 
 Shortcuts:
-  all                       Build zephyr (rpmsg) and buildroot (local, bundling amp_rv0.bin)
+  all                       Build zephyr (ZEPHYR_APP_SRC or rpmsg) and buildroot (local)
   clean                     Remove kernel, uboot, buildroot, and zephyr build outputs
   help [object]             Show this help message or per-object help
 
 Overridable environment variables:
   OUT_DIR, JOBS, CROSS_COMPILE, BR2_MODE (local|tar),
-  ZEPHYR_VENV, ZEPHYR_SDK_INSTALL_DIR, XFEL_BIN, BR2_OUT, LINUX_OUT, UBOOT_OUT,
+  ZEPHYR_VENV, ZEPHYR_SDK_INSTALL_DIR, ZEPHYR_APP_SRC, XFEL_BIN, BR2_OUT, LINUX_OUT, UBOOT_OUT,
   UART0_DEV, UART2_DEV,
   NET_SSH_HOST, NET_SERVER_IP, NET_TFTP_DIR, NET_TFTP_PREFIX,
   NET_NFS_DIR, NET_KERNEL_SRC (auto|linux|buildroot), NET_USE_SUDO, NET_FORCE
@@ -242,7 +243,7 @@ EOF
 cmd_all() {
   # Run Zephyr in a subshell so ZEPHYR_VENV/bin (cmake >= 4.0) does not leak
   # into Buildroot's check-host-cmake.sh and trigger a host-cmake rebuild.
-  (zephyr_build rpmsg) && buildroot_build local
+  (zephyr_build) && buildroot_build local
 }
 
 cmd_clean_all() {

@@ -23,22 +23,29 @@ build_zephyr_one() {
   cmake --build "${bdir}"
 }
 
+build_zephyr_fw() {
+  local src="$1" bdir="$2" label="$3"
+  local strip_bin="${ZEPHYR_SDK_INSTALL_DIR}/gnu/riscv64-zephyr-elf/bin/riscv64-zephyr-elf-strip"
+  [[ -d "${src}" ]] || die "Zephyr app directory not found: ${src}"
+  [[ -f "${src}/CMakeLists.txt" ]] || die "Missing CMakeLists.txt in Zephyr app directory: ${src}"
+  [[ -x "${strip_bin}" ]] || die "Zephyr strip tool is not executable: ${strip_bin}"
+  build_zephyr_one "${label}" "${src}" "${bdir}"
+  "${strip_bin}" -o "${OUT_DIR}/amp_rv0.bin" "${bdir}/zephyr/zephyr.elf"
+  echo "OK: ${OUT_DIR}/amp_rv0.bin"
+}
+
 build_zephyr_target() {
   local target="$1"
-  local strip_bin="${ZEPHYR_SDK_INSTALL_DIR}/gnu/riscv64-zephyr-elf/bin/riscv64-zephyr-elf-strip"
 
   case "${target}" in
     hello)
       build_zephyr_one hello "${ZEPHYR_DIR}/samples/hello_world" "${OUT_DIR}/zephyr-atk-hello"
       ;;
     rpmsg)
-      [[ -x "${strip_bin}" ]] || die "Zephyr strip tool is not executable: ${strip_bin}"
-      build_zephyr_one rpmsg_echo \
+      build_zephyr_fw \
         "${ZEPHYR_DIR}/samples/boards/alientek/atk_dlt153s_nand/rpmsg_echo" \
-        "${OUT_DIR}/zephyr-atk-rpmsg-echo"
-      "${strip_bin}" -o "${OUT_DIR}/amp_rv0.bin" \
-        "${OUT_DIR}/zephyr-atk-rpmsg-echo/zephyr/zephyr.elf"
-      echo "OK: ${OUT_DIR}/amp_rv0.bin"
+        "${OUT_DIR}/zephyr-atk-rpmsg-echo" \
+        rpmsg_echo
       ;;
     jp2)
       mkdir -p "${OUT_DIR}"
@@ -65,16 +72,33 @@ EOF
       build_zephyr_target jp2
       ;;
     *)
-      die "Unknown zephyr target '${target}' (expected: rpmsg, hello, jp2, or all)"
+      if [[ -d "${target}" ]]; then
+        local abs_src app_name
+        abs_src="$(readlink -f -- "${target}")"
+        app_name="$(basename -- "${abs_src}")"
+        build_zephyr_fw "${abs_src}" "${OUT_DIR}/zephyr-atk-app-${app_name}" "${app_name}"
+      else
+        die "Unknown zephyr target '${target}' (expected: rpmsg, hello, jp2, all, or an app directory)"
+      fi
       ;;
   esac
 }
 
 zephyr_build() {
-  local target="${1:-rpmsg}"
+  local target="${1:-}"
+  if [[ -z "${target}" ]]; then
+    if [[ -n "${ZEPHYR_APP_SRC:-}" ]]; then
+      target="${ZEPHYR_APP_SRC}"
+    else
+      target="rpmsg"
+    fi
+  fi
   case "${target}" in
     rpmsg|hello|jp2|all) ;;
-    *) die "Unknown zephyr target '${target}' (expected: rpmsg, hello, jp2, or all)" ;;
+    *)
+      [[ -d "${target}" ]] || \
+        die "Unknown zephyr target '${target}' (expected: rpmsg, hello, jp2, all, or an app directory)"
+      ;;
   esac
   setup_zephyr_env
   build_zephyr_target "${target}"
