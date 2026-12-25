@@ -7,9 +7,6 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 MAINLINE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-OUT_DIR="${OUT_DIR:-${MAINLINE_DIR}/out}"
-JOBS="${JOBS:-$(nproc)}"
-
 LINUX_DIR="${MAINLINE_DIR}/linux-7.3"
 UBOOT_DIR="${MAINLINE_DIR}/u-boot-2026.10"
 BR2_DIR="${MAINLINE_DIR}/buildroot-2025.02"
@@ -18,14 +15,8 @@ ARMBIAN_DIR="${MAINLINE_DIR}/armbian-build-26.5"
 ZEPHYR_DIR="${MAINLINE_DIR}/zephyr-4.5"
 ZEPHYR_MOD_DIR="${MAINLINE_DIR}/zephyr-modules"
 
-BR2_OUT="${OUT_DIR}/buildroot-mainline"
-LINUX_OUT="${OUT_DIR}/linux-7.3"
-UBOOT_OUT="${OUT_DIR}/u-boot-2026.10"
-
-ZEPHYR_VENV="${ZEPHYR_VENV:-${HOME}/.local/share/zephyr-venv}"
-ZEPHYR_SDK_INSTALL_DIR="${ZEPHYR_SDK_INSTALL_DIR:-${HOME}/.local/opt/zephyr-sdk-1.0.1}"
-
-# Load optional git-ignored local overrides (e.g. NET_* deployment settings)
+# Load optional git-ignored local overrides (e.g. NET_*, OUT_DIR, toolchain paths)
+# before applying defaults so ${VAR:-...} in .env.local preserves CLI overrides.
 if [[ -f "${SCRIPT_DIR}/.env.local" ]]; then
   # shellcheck disable=SC1091
   source "${SCRIPT_DIR}/.env.local"
@@ -33,6 +24,16 @@ elif [[ -f "${MAINLINE_DIR}/.env.local" ]]; then
   # shellcheck disable=SC1091
   source "${MAINLINE_DIR}/.env.local"
 fi
+
+OUT_DIR="${OUT_DIR:-${MAINLINE_DIR}/out}"
+JOBS="${JOBS:-$(nproc)}"
+
+BR2_OUT="${BR2_OUT:-${OUT_DIR}/buildroot-mainline}"
+LINUX_OUT="${LINUX_OUT:-${OUT_DIR}/linux-7.3}"
+UBOOT_OUT="${UBOOT_OUT:-${OUT_DIR}/u-boot-2026.10}"
+
+ZEPHYR_VENV="${ZEPHYR_VENV:-${HOME}/.local/share/zephyr-venv}"
+ZEPHYR_SDK_INSTALL_DIR="${ZEPHYR_SDK_INSTALL_DIR:-${HOME}/.local/opt/zephyr-sdk-1.0.1}"
 
 BR2_MODE="${BR2_MODE:-local}"
 NET_SSH_HOST="${NET_SSH_HOST:-}"
