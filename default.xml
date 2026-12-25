@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote name="github" fetch="https://github.com/0b1000" />
+  <remote name="buildroot" fetch="https://github.com/buildroot" />
+  <remote name="zephyr" fetch="https://github.com/zephyrproject-rtos" />
+
+  <default remote="github" sync-j="4" />
+
+  <!-- Manifest docs and sync helper (symlinked to project root) -->
+  <project name="manifest-sun8i-t153"
+           path="manifest"
+           revision="main">
+    <linkfile src="README.md" dest="README.md" />
+    <linkfile src="docs" dest="docs" />
+    <linkfile src="build.sh" dest="build.sh" />
+  </project>
+
+  <!-- Core mainline source trees (no fork, standalone private mirrors) -->
+  <project name="linux-sun8i-t153"
+           path="linux-7.3"
+           revision="sun8i-t153/7.3"
+           clone-depth="1" />
+  <project name="u-boot-sun8i-t153"
+           path="u-boot-2026.10"
+           revision="sun8i-t153/2026.10"
+           clone-depth="1" />
+
+  <!-- Buildroot (unmodified upstream) + external tree -->
+  <project name="buildroot"
+           remote="buildroot"
+           path="buildroot-2025.02"
+           revision="refs/tags/2025.02.20"
+           clone-depth="1" />
+  <project name="br2-sun8i-t153"
+           path="br2-sun8i-t153-2025.02"
+           revision="main" />
+
+  <!-- Armbian build framework -->
+  <project name="armbian-build-sun8i-t153"
+           path="armbian-build-26.5"
+           revision="sun8i-t153/26.5"
+           clone-depth="1" />
+
+  <!-- E907 Zephyr RTOS -->
+  <project name="zephyr-sun8i-t153"
+           path="zephyr-4.5"
+           revision="sun8i-t153/4.5"
+           clone-depth="1" />
+  <project name="open-amp"
+           remote="zephyr"
+           path="zephyr-modules/modules/lib/open-amp"
+           revision="01032a8a7bdfdd541686f5dfa3671e602b9fcbff"
+           clone-depth="1" />
+  <project name="libmetal"
+           remote="zephyr"
+           path="zephyr-modules/modules/hal/libmetal"
+           revision="77237e9748212796a8f93a33689ce935fb9c81c2"
+           clone-depth="1" />
+</manifest>

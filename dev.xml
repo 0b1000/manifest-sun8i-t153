@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote name="github" fetch="ssh://git@github.com/0b1000" />
+  <remote name="buildroot" fetch="https://github.com/buildroot" />
+  <remote name="zephyr" fetch="https://github.com/zephyrproject-rtos" />
+
+  <default remote="github" sync-j="4" />
+
+  <!-- Writable manifest repo (symlinked docs & helper into project root) -->
+  <project name="manifest-sun8i-t153"
+           path="manifest"
+           revision="main"
+           dest-branch="main"
+           groups="default,dev">
+    <linkfile src="README.md" dest="README.md" />
+    <linkfile src="docs" dest="docs" />
+    <linkfile src="build.sh" dest="build.sh" />
+    <linkfile src="MAINLINE_UPSTREAM_PROGRESS.md" dest="MAINLINE_UPSTREAM_PROGRESS.md" />
+  </project>
+
+  <!-- Writable source trees (full history, no clone-depth) -->
+  <project name="linux-sun8i-t153"
+           path="linux-7.3"
+           revision="sun8i-t153/7.3"
+           dest-branch="sun8i-t153/7.3"
+           groups="default,dev" />
+  <project name="u-boot-sun8i-t153"
+           path="u-boot-2026.10"
+           revision="sun8i-t153/2026.10"
+           dest-branch="sun8i-t153/2026.10"
+           groups="default,dev" />
+  <project name="br2-sun8i-t153"
+           path="br2-sun8i-t153-2025.02"
+           revision="main"
+           dest-branch="main"
+           groups="default,dev" />
+  <project name="armbian-build-sun8i-t153"
+           path="armbian-build-26.5"
+           revision="sun8i-t153/26.5"
+           dest-branch="sun8i-t153/26.5"
+           groups="default,dev" />
+
+  <!-- Read-only unmodified upstream Buildroot -->
+  <project name="buildroot"
+           remote="buildroot"
+           path="buildroot-2025.02"
+           revision="refs/tags/2025.02.20"
+           clone-depth="1"
+           groups="default,upstream" />
+
+  <!-- E907 Zephyr RTOS -->
+  <project name="zephyr-sun8i-t153"
+           path="zephyr-4.5"
+           revision="sun8i-t153/4.5"
+           dest-branch="sun8i-t153/4.5"
+           groups="default,dev" />
+  <project name="open-amp"
+           remote="zephyr"
+           path="zephyr-modules/modules/lib/open-amp"
+           revision="01032a8a7bdfdd541686f5dfa3671e602b9fcbff"
+           clone-depth="1"
+           groups="default,upstream" />
+  <project name="libmetal"
+           remote="zephyr"
+           path="zephyr-modules/modules/hal/libmetal"
+           revision="77237e9748212796a8f93a33689ce935fb9c81c2"
+           clone-depth="1"
+           groups="default,upstream" />
+</manifest>
