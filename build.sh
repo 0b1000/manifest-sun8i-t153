@@ -71,6 +71,8 @@ ZEPHYR_VENV="${ZEPHYR_VENV:-${HOME}/.local/share/zephyr-venv}"
 ZEPHYR_SDK_INSTALL_DIR="${ZEPHYR_SDK_INSTALL_DIR:-${HOME}/.local/opt/zephyr-sdk-1.0.1}"
 
 BR2_MODE="${BR2_MODE:-local}"
+UART0_DEV="${UART0_DEV:-}"
+UART2_DEV="${UART2_DEV:-}"
 NET_SSH_HOST="${NET_SSH_HOST:-}"
 NET_SERVER_IP="${NET_SERVER_IP:-}"
 NET_TFTP_DIR="${NET_TFTP_DIR:-}"
@@ -98,6 +100,8 @@ source "${SCRIPT_DIR}/scripts/zephyr.sh"
 source "${SCRIPT_DIR}/scripts/xfel.sh"
 # shellcheck source=scripts/netboot.sh
 source "${SCRIPT_DIR}/scripts/netboot.sh"
+# shellcheck source=scripts/serial.sh
+source "${SCRIPT_DIR}/scripts/serial.sh"
 
 usage_kernel() {
   cat <<EOF
@@ -180,6 +184,15 @@ Usage: ./build.sh net <action> [args...]
 EOF
 }
 
+usage_serial() {
+  cat <<'EOF'
+Usage: ./build.sh serial <uart0|uart2> [baud]
+
+  uart0 [baud]              Open Linux/U-Boot UART0 via UART0_DEV (default: 115200)
+  uart2 [baud]              Open Zephyr E907 UART2 via UART2_DEV (default: 115200)
+EOF
+}
+
 usage() {
   local topic="${1:-}"
   case "${topic}" in
@@ -191,6 +204,7 @@ usage() {
     repo)       usage_repo; return 0 ;;
     xfel)       usage_xfel; return 0 ;;
     net)        usage_net; return 0 ;;
+    serial)     usage_serial; return 0 ;;
     "") ;;
     *)          die "Unknown help topic '${topic}'" ;;
   esac
@@ -209,6 +223,7 @@ Workspace & Devices:
   repo      status | check | sync-patches
   xfel      ram | flash [all|spl|uboot|env|kernel|ubi]
   net       deploy [all|tftp|nfs] | boot
+  serial    uart0 [baud] | uart2 [baud]
 
 Shortcuts:
   all                       Build buildroot (local) and zephyr (rpmsg)
@@ -218,6 +233,7 @@ Shortcuts:
 Overridable environment variables:
   OUT_DIR, JOBS, CROSS_COMPILE, BR2_MODE (local|tar),
   ZEPHYR_VENV, ZEPHYR_SDK_INSTALL_DIR, XFEL_BIN, BR2_OUT, LINUX_OUT, UBOOT_OUT,
+  UART0_DEV, UART2_DEV,
   NET_SSH_HOST, NET_SERVER_IP, NET_TFTP_DIR, NET_TFTP_PREFIX,
   NET_NFS_DIR, NET_KERNEL_SRC (auto|linux|buildroot), NET_USE_SUDO, NET_FORCE
 EOF
@@ -246,6 +262,7 @@ main() {
     repo)            cmd_repo "$@" ;;
     xfel)            cmd_xfel "$@" ;;
     net)             cmd_net "$@" ;;
+    serial)          cmd_serial "$@" ;;
     all)             cmd_all "$@" ;;
     clean)           cmd_clean_all "$@" ;;
     help|-h|--help)  usage "$@" ;;

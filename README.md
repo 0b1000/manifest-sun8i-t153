@@ -29,7 +29,7 @@ After syncing the workspace (and completing [`docs/setup.md`](docs/setup.md)), y
 
 ```bash
 ./build.sh help                     # List all objects/actions and env overrides
-./build.sh help kernel              # Per-object help (kernel|uboot|buildroot|armbian|zephyr|repo|xfel|net)
+./build.sh help serial              # Per-object help (kernel|uboot|buildroot|armbian|zephyr|repo|xfel|net|serial)
 ./build.sh repo status              # git status across all 6 writable repos
 ./build.sh repo check               # Linux checkpatch --strict & U-Boot checkpatch
 ./build.sh repo sync-patches        # Export & verify zero-diff Linux/U-Boot patches
@@ -44,6 +44,7 @@ After syncing the workspace (and completing [`docs/setup.md`](docs/setup.md)), y
 ./build.sh xfel flash kernel        # Flash single partition (all|spl|uboot|env|kernel|ubi)
 ./build.sh net deploy tftp          # Deploy TFTP/NFS assets (all|tftp|nfs)
 ./build.sh net boot                 # Print U-Boot DHCP+TFTP+NFSv3 commands
+./build.sh serial uart0             # Open UART0 via UART0_DEV (or 'uart2')
 ./build.sh all                      # Shortcut: buildroot build local && zephyr build rpmsg
 ./build.sh clean                    # Shortcut: clean kernel/uboot/buildroot/zephyr outputs
 ```
