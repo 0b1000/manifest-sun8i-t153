@@ -2,6 +2,37 @@
 
 # xfel RAM boot and SPI-NAND flashing commands (sourced by build.sh).
 
+fmt_file_size() {
+  local file="$1"
+  local size
+  size="$(stat -c%s -- "${file}")"
+  awk -v b="${size}" 'BEGIN {
+    if (b >= 1048576) printf "%.2f MiB (%d B, 0x%x)", b/1048576, b, b
+    else if (b >= 1024) printf "%.1f KiB (%d B, 0x%x)", b/1024, b, b
+    else printf "%d B (0x%x)", b, b
+  }'
+}
+
+xfel_ram_write() {
+  local xfel="$1" addr="$2" file="$3" label="$4"
+  echo "[RAM] ${label}: $(basename -- "${file}") [$(fmt_file_size "${file}")] -> DDR4 ${addr}"
+  "${xfel}" write "${addr}" "${file}"
+}
+
+xfel_nand_erase() {
+  local xfel="$1" part="$2" offset="$3" size="$4"
+  local end_hex
+  end_hex="$(printf '0x%x' $((offset + size)))"
+  echo "[SPI-NAND] Erase ${part}: ${offset}..${end_hex} (size ${size})"
+  "${xfel}" spinand erase "${offset}" "${size}"
+}
+
+xfel_nand_write() {
+  local xfel="$1" part="$2" offset="$3" file="$4"
+  echo "[SPI-NAND] Write ${part} @ ${offset}: $(basename -- "${file}") [$(fmt_file_size "${file}")]"
+  "${xfel}" spinand write "${offset}" "${file}"
+}
+
 cmd_xfel_ram() {
   local xfel img
   xfel="$(detect_xfel)"
@@ -12,11 +43,13 @@ cmd_xfel_ram() {
   local rfs_hex
   rfs_hex="$(printf '0x%x' "$(stat -c%s "${img}/rootfs.cpio.gz")")"
 
+  echo "[RAM] Initializing DDR4 (atk-dlt153s)..."
   "${xfel}" ddr atk-dlt153s
-  "${xfel}" write 0x43500000 "${img}/u-boot.bin"
-  "${xfel}" write 0x46000000 "${img}/zImage"
-  "${xfel}" write 0x43000000 "${img}/sun8i-t153-atk-dlt153s-nand.dtb"
-  "${xfel}" write 0x49000000 "${img}/rootfs.cpio.gz"
+  xfel_ram_write "${xfel}" 0x43500000 "${img}/u-boot.bin" "U-Boot"
+  xfel_ram_write "${xfel}" 0x46000000 "${img}/zImage" "Kernel"
+  xfel_ram_write "${xfel}" 0x43000000 "${img}/sun8i-t153-atk-dlt153s-nand.dtb" "DTB"
+  xfel_ram_write "${xfel}" 0x49000000 "${img}/rootfs.cpio.gz" "Rootfs"
+  echo "[RAM] Executing U-Boot @ DDR4 0x43500000..."
   "${xfel}" exec 0x43500000
 
   cat <<EOF
@@ -67,31 +100,48 @@ cmd_xfel_flash() {
 
   echo "WARNING: This will ERASE and REFLASH SPI-NAND partition '${part}' from:"
   echo "  ${img}"
+  echo "Planned SPI-NAND operations:"
+  if [[ "${part}" == "all" || "${part}" == "spl" ]]; then
+    echo "  - spl (primary+backup): erase 0x0..0x40000 (0x40000), write sunxi-spl.bin [$(fmt_file_size "${img}/sunxi-spl.bin")] @ 0x0 and @ 0x20000"
+  fi
+  if [[ "${part}" == "all" || "${part}" == "uboot" ]]; then
+    echo "  - uboot:  erase 0x40000..0x1c0000 (0x180000), write u-boot-sunxi-with-spl.fit.fit [$(fmt_file_size "${img}/u-boot-sunxi-with-spl.fit.fit")] @ 0x40000"
+  fi
+  if [[ "${part}" == "all" || "${part}" == "env" ]]; then
+    echo "  - env:    erase 0x1c0000..0x200000 (0x40000) [clear U-Boot environment]"
+  fi
+  if [[ "${part}" == "all" || "${part}" == "kernel" ]]; then
+    echo "  - kernel: erase 0x200000..0xc00000 (0xa00000), write kernel.itb [$(fmt_file_size "${img}/kernel.itb")] @ 0x200000"
+  fi
+  if [[ "${part}" == "all" || "${part}" == "ubi" ]]; then
+    echo "  - ubi:    erase 0xc00000..0x20000000 (0x1f400000), write rootfs.ubi [$(fmt_file_size "${img}/rootfs.ubi")] @ 0xc00000"
+  fi
   read -r -p "Type YES to continue: " confirm
   [[ "${confirm}" == "YES" ]] || die "Aborted."
 
   if [[ "${part}" == "all" || "${part}" == "spl" ]]; then
-    "${xfel}" spinand erase 0x0 0x40000 && \
-      "${xfel}" spinand write 0x0 "${img}/sunxi-spl.bin" && \
-      "${xfel}" spinand write 0x20000 "${img}/sunxi-spl.bin"
+    xfel_nand_erase "${xfel}" "spl" 0x0 0x40000 && \
+      xfel_nand_write "${xfel}" "spl (primary)" 0x0 "${img}/sunxi-spl.bin" && \
+      xfel_nand_write "${xfel}" "spl (backup)" 0x20000 "${img}/sunxi-spl.bin"
   fi
   if [[ "${part}" == "all" || "${part}" == "uboot" ]]; then
-    "${xfel}" spinand erase 0x40000 0x180000 && \
-      "${xfel}" spinand write 0x40000 "${img}/u-boot-sunxi-with-spl.fit.fit"
+    xfel_nand_erase "${xfel}" "uboot" 0x40000 0x180000 && \
+      xfel_nand_write "${xfel}" "uboot" 0x40000 "${img}/u-boot-sunxi-with-spl.fit.fit"
   fi
   if [[ "${part}" == "all" || "${part}" == "env" ]]; then
-    "${xfel}" spinand erase 0x1c0000 0x40000
+    xfel_nand_erase "${xfel}" "env" 0x1c0000 0x40000
   fi
   if [[ "${part}" == "all" || "${part}" == "kernel" ]]; then
-    "${xfel}" spinand erase 0x200000 0xa00000 && \
-      "${xfel}" spinand write 0x200000 "${img}/kernel.itb"
+    xfel_nand_erase "${xfel}" "kernel" 0x200000 0xa00000 && \
+      xfel_nand_write "${xfel}" "kernel" 0x200000 "${img}/kernel.itb"
   fi
   if [[ "${part}" == "all" || "${part}" == "ubi" ]]; then
-    "${xfel}" spinand erase 0xc00000 0x1f400000 && \
-      "${xfel}" spinand write 0xc00000 "${img}/rootfs.ubi"
+    xfel_nand_erase "${xfel}" "ubi" 0xc00000 0x1f400000 && \
+      xfel_nand_write "${xfel}" "ubi" 0xc00000 "${img}/rootfs.ubi"
   fi
 
   if [[ "${part}" == "all" ]]; then
+    echo "[SPI-NAND] Resetting board..."
     "${xfel}" reset
     echo "OK: SPI-NAND flashed (all) and reset."
   else
