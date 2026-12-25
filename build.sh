@@ -1,0 +1,220 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Unified lifecycle manager for the Allwinner T153 (sun8i-t153) /
+# Alientek ATK-DLT153S-NAND mainline workspace.
+
+SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+MAINLINE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+OUT_DIR="${OUT_DIR:-${MAINLINE_DIR}/out}"
+JOBS="${JOBS:-$(nproc)}"
+
+LINUX_DIR="${MAINLINE_DIR}/linux-7.3"
+UBOOT_DIR="${MAINLINE_DIR}/u-boot-2026.10"
+BR2_DIR="${MAINLINE_DIR}/buildroot-2025.02"
+BR2_EXT_DIR="${MAINLINE_DIR}/br2-sun8i-t153-2025.02"
+ARMBIAN_DIR="${MAINLINE_DIR}/armbian-build-26.5"
+ZEPHYR_DIR="${MAINLINE_DIR}/zephyr-4.5"
+ZEPHYR_MOD_DIR="${MAINLINE_DIR}/zephyr-modules"
+
+BR2_OUT="${OUT_DIR}/buildroot-mainline"
+LINUX_OUT="${OUT_DIR}/linux-7.3"
+UBOOT_OUT="${OUT_DIR}/u-boot-2026.10"
+
+ZEPHYR_VENV="${ZEPHYR_VENV:-${HOME}/.local/share/zephyr-venv}"
+ZEPHYR_SDK_INSTALL_DIR="${ZEPHYR_SDK_INSTALL_DIR:-${HOME}/.local/opt/zephyr-sdk-1.0.1}"
+
+# Load optional git-ignored local overrides (e.g. NET_* deployment settings)
+if [[ -f "${SCRIPT_DIR}/.env.local" ]]; then
+  # shellcheck disable=SC1091
+  source "${SCRIPT_DIR}/.env.local"
+elif [[ -f "${MAINLINE_DIR}/.env.local" ]]; then
+  # shellcheck disable=SC1091
+  source "${MAINLINE_DIR}/.env.local"
+fi
+
+BR2_MODE="${BR2_MODE:-local}"
+NET_SSH_HOST="${NET_SSH_HOST:-}"
+NET_SERVER_IP="${NET_SERVER_IP:-}"
+NET_TFTP_DIR="${NET_TFTP_DIR:-}"
+NET_TFTP_PREFIX="${NET_TFTP_PREFIX:-t153}"
+NET_NFS_DIR="${NET_NFS_DIR:-}"
+NET_KERNEL_SRC="${NET_KERNEL_SRC:-auto}"
+NET_USE_SUDO="${NET_USE_SUDO:-1}"
+NET_FORCE="${NET_FORCE:-0}"
+
+# shellcheck source=scripts/common.sh
+source "${SCRIPT_DIR}/scripts/common.sh"
+# shellcheck source=scripts/repo.sh
+source "${SCRIPT_DIR}/scripts/repo.sh"
+# shellcheck source=scripts/kernel.sh
+source "${SCRIPT_DIR}/scripts/kernel.sh"
+# shellcheck source=scripts/uboot.sh
+source "${SCRIPT_DIR}/scripts/uboot.sh"
+# shellcheck source=scripts/buildroot.sh
+source "${SCRIPT_DIR}/scripts/buildroot.sh"
+# shellcheck source=scripts/armbian.sh
+source "${SCRIPT_DIR}/scripts/armbian.sh"
+# shellcheck source=scripts/zephyr.sh
+source "${SCRIPT_DIR}/scripts/zephyr.sh"
+# shellcheck source=scripts/xfel.sh
+source "${SCRIPT_DIR}/scripts/xfel.sh"
+# shellcheck source=scripts/netboot.sh
+source "${SCRIPT_DIR}/scripts/netboot.sh"
+
+usage_kernel() {
+  cat <<'EOF'
+Usage: ./build.sh kernel <action> [args...]
+
+  build                     Configure (sunxi_defconfig + linux.fragment) and build zImage/DTBs/modules
+  make [--] [args...]       Run make in linux-7.3 with ARCH/CROSS_COMPILE/O preset
+  check                     Run scripts/checkpatch.pl --strict against base tag
+  clean                     Remove out/linux-7.3
+EOF
+}
+
+usage_uboot() {
+  cat <<'EOF'
+Usage: ./build.sh uboot <action> [args...]
+
+  build                     Configure (defconfig + uboot.fragment) and build SPL/Proper/FIT
+  make [--] [args...]       Run make in u-boot-2026.10 with ARCH/CROSS_COMPILE/O preset
+  check                     Run scripts/checkpatch.pl against base tag
+  clean                     Remove out/u-boot-2026.10
+EOF
+}
+
+usage_buildroot() {
+  cat <<'EOF'
+Usage: ./build.sh buildroot <action> [args...]
+
+  build [local|tar]         Configure and build Buildroot (default: local via local.mk)
+  make [--] [args...]       Run make in buildroot-2025.02 with O/BR2_EXTERNAL preset
+                            (attaches local.mk by default; set BR2_MODE=tar to omit)
+  clean                     Remove out/buildroot-mainline
+EOF
+}
+
+usage_armbian() {
+  cat <<'EOF'
+Usage: ./build.sh armbian <action> [args...]
+
+  build [all|kernel|uboot]  Build Armbian image or .deb packages (default: all)
+  exec [--] <args...>       Run ./compile.sh <args...> in armbian-build-26.5
+EOF
+}
+
+usage_zephyr() {
+  cat <<'EOF'
+Usage: ./build.sh zephyr <action> [args...]
+
+  build [rpmsg|hello|jp2|all]
+                            Build Zephyr E907 target(s) and strip rpmsg -> out/amp_rv0.bin (default: rpmsg)
+  clean                     Remove out/zephyr-atk-*, amp_rv0.bin, and jp2.*
+EOF
+}
+
+usage_repo() {
+  cat <<'EOF'
+Usage: ./build.sh repo <action>
+
+  status                    Show git status across all writable repositories
+  check                     Run checkpatch on Linux (--strict) and U-Boot
+  sync-patches              Export and verify zero-diff Linux/U-Boot patches
+EOF
+}
+
+usage_xfel() {
+  cat <<'EOF'
+Usage: ./build.sh xfel <action> [args...]
+
+  ram                       Safe DDR4 RAM-only boot via xfel (no flash touched)
+  flash [all|spl|uboot|env|kernel|ubi]
+                            Flash SPI-NAND partition(s) via xfel (default: all, requires YES)
+EOF
+}
+
+usage_net() {
+  cat <<'EOF'
+Usage: ./build.sh net <action> [args...]
+
+  deploy [all|tftp|nfs]     Deploy TFTP/NFS assets via manifest/.env.local (default: all)
+  boot                      Print U-Boot commands for DHCP + TFTP + NFSv3 root boot
+EOF
+}
+
+usage() {
+  local topic="${1:-}"
+  case "${topic}" in
+    kernel)     usage_kernel; return 0 ;;
+    uboot)      usage_uboot; return 0 ;;
+    buildroot)  usage_buildroot; return 0 ;;
+    armbian)    usage_armbian; return 0 ;;
+    zephyr)     usage_zephyr; return 0 ;;
+    repo)       usage_repo; return 0 ;;
+    xfel)       usage_xfel; return 0 ;;
+    net)        usage_net; return 0 ;;
+    "") ;;
+    *)          die "Unknown help topic '${topic}'" ;;
+  esac
+
+  cat <<'EOF'
+Usage: ./build.sh <object> <action> [args...]
+
+Components:
+  kernel    build | make [--] [args...] | check | clean
+  uboot     build | make [--] [args...] | check | clean
+  buildroot build [local|tar] | make [--] [args...] | clean
+  armbian   build [all|kernel|uboot] | exec [--] <compile.sh args...>
+  zephyr    build [rpmsg|hello|jp2|all] | clean
+
+Workspace & Devices:
+  repo      status | check | sync-patches
+  xfel      ram | flash [all|spl|uboot|env|kernel|ubi]
+  net       deploy [all|tftp|nfs] | boot
+
+Shortcuts:
+  all                       Build buildroot (local) and zephyr (rpmsg)
+  clean                     Remove kernel, uboot, buildroot, and zephyr build outputs
+  help [object]             Show this help message or per-object help
+
+Overridable environment variables:
+  OUT_DIR, JOBS, CROSS_COMPILE, BR2_MODE (local|tar),
+  ZEPHYR_VENV, ZEPHYR_SDK_INSTALL_DIR, XFEL_BIN, BR2_OUT, LINUX_OUT, UBOOT_OUT,
+  NET_SSH_HOST, NET_SERVER_IP, NET_TFTP_DIR, NET_TFTP_PREFIX,
+  NET_NFS_DIR, NET_KERNEL_SRC (auto|linux|buildroot), NET_USE_SUDO, NET_FORCE
+EOF
+}
+
+cmd_all() {
+  buildroot_build local && zephyr_build rpmsg
+}
+
+cmd_clean_all() {
+  kernel_clean
+  uboot_clean
+  buildroot_clean
+  zephyr_clean
+}
+
+main() {
+  local cmd="${1:-help}"
+  shift || true
+  case "${cmd}" in
+    kernel)          cmd_kernel "$@" ;;
+    uboot)           cmd_uboot "$@" ;;
+    buildroot)       cmd_buildroot "$@" ;;
+    armbian)         cmd_armbian "$@" ;;
+    zephyr)          cmd_zephyr "$@" ;;
+    repo)            cmd_repo "$@" ;;
+    xfel)            cmd_xfel "$@" ;;
+    net)             cmd_net "$@" ;;
+    all)             cmd_all "$@" ;;
+    clean)           cmd_clean_all "$@" ;;
+    help|-h|--help)  usage "$@" ;;
+    *)               usage >&2; die "Unknown command: ${cmd}" ;;
+  esac
+}
+
+main "$@"

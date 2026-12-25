@@ -1,0 +1,53 @@
+# shellcheck shell=bash
+
+# Buildroot (buildroot-2025.02 + br2-sun8i-t153) actions (sourced by build.sh).
+
+buildroot_make() {
+  if [[ "${1:-}" == "--" ]]; then
+    shift
+  fi
+  local mode="${BR2_MODE:-local}"
+  local override_args=()
+  case "${mode}" in
+    local) override_args=("BR2_PACKAGE_OVERRIDE_FILE=${BR2_EXT_DIR}/local.mk") ;;
+    tar)   ;;
+    *)     die "Unknown BR2_MODE '${mode}' (expected: local or tar)" ;;
+  esac
+  mkdir -p "${BR2_OUT}"
+  make -C "${BR2_DIR}" \
+    O="${BR2_OUT}" \
+    BR2_EXTERNAL="${BR2_EXT_DIR}" \
+    ${override_args[@]+"${override_args[@]}"} \
+    "$@"
+}
+
+buildroot_build() {
+  local mode="${1:-local}"
+  case "${mode}" in
+    local|tar) ;;
+    *) die "Unknown buildroot mode '${mode}' (expected: local or tar)" ;;
+  esac
+  BR2_MODE="${mode}" buildroot_make alientek_atk_dlt153s_nand_defconfig
+  # Buildroot's top-level Makefile is .NOTPARALLEL; pass parallelism via BR2_JLEVEL
+  # instead of -j to avoid "warning: -j1 forced in submake: resetting jobserver mode."
+  BR2_MODE="${mode}" buildroot_make "BR2_JLEVEL=${JOBS}"
+  echo "OK: ${BR2_OUT}/images/"
+}
+
+buildroot_clean() {
+  assert_safe_rm_target "${BR2_OUT}"
+  rm -rf -- "${BR2_OUT}"
+  echo "Cleaned: buildroot (${BR2_OUT})"
+}
+
+cmd_buildroot() {
+  local sub="${1:-help}"
+  shift || true
+  case "${sub}" in
+    build)           buildroot_build "$@" ;;
+    make)            buildroot_make "$@" ;;
+    clean)           buildroot_clean ;;
+    help|-h|--help)  usage_buildroot ;;
+    *)               usage_buildroot >&2; die "Unknown buildroot action '${sub}'" ;;
+  esac
+}
