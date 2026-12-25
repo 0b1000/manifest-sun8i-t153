@@ -226,7 +226,7 @@ Workspace & Devices:
   serial    uart0 [baud] | uart2 [baud]
 
 Shortcuts:
-  all                       Build buildroot (local) and zephyr (rpmsg)
+  all                       Build zephyr (rpmsg) and buildroot (local, bundling amp_rv0.bin)
   clean                     Remove kernel, uboot, buildroot, and zephyr build outputs
   help [object]             Show this help message or per-object help
 
@@ -240,7 +240,9 @@ EOF
 }
 
 cmd_all() {
-  buildroot_build local && zephyr_build rpmsg
+  # Run Zephyr in a subshell so ZEPHYR_VENV/bin (cmake >= 4.0) does not leak
+  # into Buildroot's check-host-cmake.sh and trigger a host-cmake rebuild.
+  (zephyr_build rpmsg) && buildroot_build local
 }
 
 cmd_clean_all() {

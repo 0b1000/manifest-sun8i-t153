@@ -13,8 +13,12 @@ buildroot_make() {
     tar)   ;;
     *)     die "Unknown BR2_MODE '${mode}' (expected: local or tar)" ;;
   esac
+  local e907_fw="${BR2_SUN8I_T153_E907_FW:-}"
+  if [[ -z "${e907_fw}" && -f "${OUT_DIR}/amp_rv0.bin" ]]; then
+    e907_fw="${OUT_DIR}/amp_rv0.bin"
+  fi
   mkdir -p "${BR2_OUT}"
-  make -C "${BR2_DIR}" \
+  BR2_SUN8I_T153_E907_FW="${e907_fw}" make -C "${BR2_DIR}" \
     O="${BR2_OUT}" \
     BR2_EXTERNAL="${BR2_EXT_DIR}" \
     ${override_args[@]+"${override_args[@]}"} \
