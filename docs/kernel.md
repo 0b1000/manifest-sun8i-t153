@@ -72,7 +72,7 @@ and verifies zero diff between them.
 ## 5. Deployment & `xfel` Testing
 
 - **RAM-only test (DDR4 via `xfel`)**: Follow [buildroot.md#4-safe-ram-only-boot-via-xfel](buildroot.md#4-safe-ram-only-boot-via-xfel), substituting your standalone `out/<linux-dir>/arch/arm/boot/zImage` and `out/<linux-dir>/arch/arm/boot/dts/allwinner/sun8i-t153-atk-dlt153s-nand.dtb` (keeping `u-boot.bin` and `rootfs.cpio.gz` from Buildroot).
-- **SPI-NAND (`mtd3`, `kernel.itb`)**: Package `zImage` + DTB via Buildroot and flash `mtd3` (`0x200000`) following [buildroot.md#5-flash-spi-nand-via-xfel](buildroot.md#5-flash-spi-nand-via-xfel) (no need to re-erase `mtd4` `ubi`).
+- **SPI-NAND (`mtd3`, `kernel.itb`)**: Package `zImage` + DTB via Buildroot and run `./build.sh xfel flash kernel` following [buildroot.md#5-flash-spi-nand-via-buildsh-xfel-flash](buildroot.md#5-flash-spi-nand-via-buildsh-xfel-flash) (no need to re-erase `mtd4` `ubi`).
 - **Armbian (TF card)**: Rebuild `.deb` packages via [armbian.md#3-update-kernel--dtb--u-boot-without-reflashing](armbian.md#3-update-kernel--dtb--u-boot-without-reflashing) (`./build.sh armbian build kernel`).
 
 See [`../MAINLINE_UPSTREAM_PROGRESS.md`](../MAINLINE_UPSTREAM_PROGRESS.md) for current driver status, hardware traps, and upstream submission notes.

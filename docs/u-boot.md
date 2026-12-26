@@ -59,7 +59,7 @@ Note that `dts/upstream/` inside U-Boot is kept in sync with the Linux tree (see
 | `mtd4` (`ubi`) | `0x00c00000` | `500 MiB` | `rootfs.ubi` |
 
 - **RAM-only testing (DDR4 via `xfel`)**: Follow [buildroot.md#4-safe-ram-only-boot-via-xfel](buildroot.md#4-safe-ram-only-boot-via-xfel), substituting your standalone `out/<u-boot-dir>/u-boot.bin` at `0x43500000`. Because SPL runs in SRAM at `0x40000` (shared with the BootROM FEL path), **never** write `sunxi-spl.bin` to `0x40000` while in FEL mode.
-- **SPI-NAND flashing (`mtd0`/`mtd1`)**: To update only SPL or U-Boot Proper FIT, follow the `mtd0` (`out/<u-boot-dir>/spl/sunxi-spl.bin`) and `mtd1` (`out/<u-boot-dir>/u-boot-sunxi-with-spl.fit.fit`) steps in [buildroot.md#5-flash-spi-nand-via-xfel](buildroot.md#5-flash-spi-nand-via-xfel).
+- **SPI-NAND flashing (`mtd0`/`mtd1`)**: Use `./build.sh xfel flash spl` / `./build.sh xfel flash uboot` (see [buildroot.md#5-flash-spi-nand-via-buildsh-xfel-flash](buildroot.md#5-flash-spi-nand-via-buildsh-xfel-flash) for the cold vs warm FEL `GD5F4GM8UEYIG` ECC note).
 - **Armbian TF card updates**: see [armbian.md#3-update-kernel--dtb--u-boot-without-reflashing](armbian.md#3-update-kernel--dtb--u-boot-without-reflashing).
 - **Serial console**: connect Linux/U-Boot `UART0` (`PB9`/`PB10`, 115200 8N1) — see [`../README.md`](../README.md#serial-consoles).
 

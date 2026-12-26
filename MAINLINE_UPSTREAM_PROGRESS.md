@@ -31,6 +31,7 @@
 
 ### 硬件关键地址与避坑清单
 - **SRAM `0x40000..0x47fff`**：SPI-NAND 冷启动时 BROM 将 `eGON.BT0` SPL 加载到 SRAM `0x40000`；**FEL 模式下该 SRAM 区间是 BROM 自身 USB/堆栈区**，切勿在 FEL 下用 `xfel write` 向 SRAM `0x40000` 写入（与 SPI-NAND Flash 偏移 `0x40000` / `mtd1` 不同）。
+- **SPI-NAND `GD5F4GM8UEYIG` 烧录 / ECC（冷 vs 热 FEL）**：统一使用 `./build.sh xfel flash`（RAM U-Boot `mtd`），原因见 [`docs/buildroot.md`](docs/buildroot.md#5-flash-spi-nand-via-buildsh-xfel-flash)。
 - `0x44000..0x47fff`：SRAM_C 驻留主线 U-Boot ARMv7 PSCI v1.0 安全监控代码（`CONFIG_ARMV7_SECURE_BASE`）。
 - `0x42100000..0x42400000`：E907 `no-map` 保留区（1 MiB 对齐避免 ARMv7 `map_lowmem()` `pmd_bad`）；U-Boot `kernel_addr_r` 必须保持 `0x46000000`。
 - **操作约束**：改动 U-Boot `defconfig` 或 `.env` 后先跑 `uboot-reconfigure`；改动 `linux-7.3` 或 `u-boot-2026.10` 后运行 `./build.sh repo export`；**未经用户明确确认，切勿覆盖既有 TF 卡数据分区**。

@@ -82,9 +82,21 @@ setenv bootargs "console=ttyS0,115200"
 bootz 0x46000000 0x49000000:<rootfs.cpio.gz_hex_size> 0x43000000
 ```
 
-## 5. Flash SPI-NAND via `xfel`
+## 5. Flash SPI-NAND via `./build.sh xfel flash`
 
-Enter FEL mode first (for example, run `reboot efex` on the board). Partition offsets match [u-boot.md#4-spi-nand-layout--safe-testing](u-boot.md#4-spi-nand-layout--safe-testing) (`mtd0`–`mtd4`). **Confirm target partition backups before erasing.**
+Use `./build.sh xfel flash [-y] [all|spl|uboot|env|kernel|ubi]` instead of raw `xfel spinand write`:
+
+```bash
+./build.sh xfel flash all      # Flash spl, uboot, clear env, kernel, ubi and reset
+./build.sh xfel flash kernel   # Flash a single partition (e.g. kernel.itb -> mtd3)
+```
+
+> **Cold vs warm FEL (`xfel spinand write`):** Linux and U-Boot disable `GD5F4GM8UEYIG` on-die ECC (`0xB0` bit 4 `ECC_EN=0`) at probe time. After a **warm `reboot fel`** (no power cycle), `xfel v1.4.0`'s `0xFF` soft reset does **not** re-enable `ECC_EN`, so raw `xfel spinand write` leaves ECC OOB bytes at `0xFF` (U-Boot `mtd read` fails with `-74` / `EBADMSG`). **Cold power-on FEL** avoids that warm state, though raw `xfel spinand write` still does not skip factory bad blocks. `./build.sh xfel flash` works identically for both cold and warm FEL via RAM U-Boot `mtd erase`/`mtd write` (valid hardware ECC, bad-block skipping, and ~2.5x faster).
+
+Partition offsets match [u-boot.md#4-spi-nand-layout--safe-testing](u-boot.md#4-spi-nand-layout--safe-testing) (`mtd0`–`mtd4`). **Confirm target partition backups before erasing.**
+
+<details>
+<summary>Manual raw <code>xfel spinand</code> fallback (cold power-on FEL only, does not skip bad blocks)</summary>
 
 ```bash
 IMG=out/buildroot-mainline/images
@@ -101,5 +113,7 @@ xfel spinand erase 0xc00000 0x1f400000 && \
   xfel spinand write 0xc00000 "$IMG/rootfs.ubi"
 xfel reset
 ```
+
+</details>
 
 For serial adapter tips, see [`../README.md`](../README.md#serial-consoles); for bring-up status and open tasks, see [`../MAINLINE_UPSTREAM_PROGRESS.md`](../MAINLINE_UPSTREAM_PROGRESS.md).
