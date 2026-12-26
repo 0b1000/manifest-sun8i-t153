@@ -69,6 +69,31 @@ serial_probe_prompt() {
   esac
 }
 
+# Log in at a Linux 'login:' prompt using SERIAL_LOGIN_USER (default: root)
+# and optional SERIAL_LOGIN_PASS (only sent via stdin if 'Password:' appears).
+serial_login() {
+  local dev="$1" baud="$2"
+  local user="${SERIAL_LOGIN_USER:-root}"
+  local pass="${SERIAL_LOGIN_PASS:-}"
+  echo "[serial] Detected login prompt; logging in as '${user}'..." >&2
+  serial_capture exec --dev "${dev}" --baud "${baud}" "--cmd=${user}" \
+    '--wait=# ' '--wait=$ ' '--wait=Password:' '--wait=Login incorrect' '--wait=login:' \
+    --timeout 8 || die "Timed out waiting for prompt after sending username '${user}'."
+  if [[ "${SERIAL_CAPTURED}" == *"Password:"* ]]; then
+    [[ -n "${pass}" ]] || \
+      die "Board requested a password for '${user}'; set SERIAL_LOGIN_PASS in manifest/.env.local."
+    serial_capture exec --dev "${dev}" --baud "${baud}" --stdin \
+      '--wait=# ' '--wait=$ ' '--wait=Login incorrect' '--wait=login:' \
+      --timeout 8 <<< "${pass}" || die "Timed out waiting for shell prompt after sending password."
+  fi
+  if [[ "${SERIAL_CAPTURED}" == *"Login incorrect"* || "${SERIAL_CAPTURED}" == *"login:"* ]]; then
+    die "Automatic login failed for '${user}'."
+  fi
+  if [[ "${SERIAL_CAPTURED}" != *"# "* && "${SERIAL_CAPTURED}" != *"$ "* ]]; then
+    die "Did not reach a Linux shell prompt after logging in as '${user}'."
+  fi
+}
+
 cmd_serial() {
   local sub="${1:-help}"
   shift || true

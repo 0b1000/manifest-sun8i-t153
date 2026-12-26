@@ -115,9 +115,10 @@ def cmd_wait(args):
 
 def cmd_exec(args):
     patterns = [p.encode("utf-8") for p in args.wait] if args.wait else DEFAULT_PROMPTS
+    cmd = sys.stdin.read() if args.stdin else args.cmd
     with serial.Serial(args.dev, args.baud, timeout=0.1) as ser:
         ser.reset_input_buffer()
-        lines = args.cmd.splitlines() if args.cmd else [""]
+        lines = cmd.splitlines() or [""]
         for line in lines:
             ser.write((line + "\r").encode("utf-8"))
             if len(lines) > 1:
@@ -155,7 +156,9 @@ def main():
     p_exec = sub.add_parser("exec", help="Send command(s) and wait for prompt/pattern")
     p_exec.add_argument("--dev", required=True)
     p_exec.add_argument("--baud", type=int, default=115200)
-    p_exec.add_argument("--cmd", required=True)
+    cmd_group = p_exec.add_mutually_exclusive_group(required=True)
+    cmd_group.add_argument("--cmd")
+    cmd_group.add_argument("--stdin", action="store_true", help="Read command(s) from stdin")
     p_exec.add_argument("--wait", action="append")
     p_exec.add_argument("--timeout", type=float, default=15.0)
     p_exec.add_argument("--no-wait", action="store_true")

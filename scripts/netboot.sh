@@ -203,6 +203,10 @@ EOF
 net_goto_uboot() {
   local dev="$1" baud="$2"
   serial_probe_prompt "${dev}" "${baud}"
+  if [[ "${SERIAL_PROMPT}" == "login" ]]; then
+    serial_login "${dev}" "${baud}"
+    SERIAL_PROMPT="linux"
+  fi
   case "${SERIAL_PROMPT}" in
     uboot)
       return 0
@@ -212,9 +216,6 @@ net_goto_uboot() {
       serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd=reboot" --no-wait >/dev/null
       serial_wait_uboot "${dev}" "${baud}" 25
       return 0
-      ;;
-    login)
-      die "Board is at login prompt; log in or reset to U-Boot first."
       ;;
     *)
       die "Could not detect U-Boot or Linux prompt on ${dev}."

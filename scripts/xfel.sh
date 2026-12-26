@@ -69,6 +69,10 @@ cmd_xfel_enter() {
 
   dev="$(resolve_serial_dev uart0)"
   serial_probe_prompt "${dev}" "${baud}"
+  if [[ "${SERIAL_PROMPT}" == "login" ]]; then
+    serial_login "${dev}" "${baud}"
+    SERIAL_PROMPT="linux"
+  fi
   case "${SERIAL_PROMPT}" in
     uboot)
       echo "[xfel] Detected U-Boot prompt; sending 'fel'..." >&2
@@ -77,9 +81,6 @@ cmd_xfel_enter() {
     linux)
       echo "[xfel] Detected Linux shell; sending 'reboot fel'..." >&2
       serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd=reboot fel" --no-wait >/dev/null
-      ;;
-    login)
-      die "Board is at login prompt; log in first, then retry."
       ;;
     *)
       echo "[xfel] Prompt not detected; waiting for FEL device..." >&2
