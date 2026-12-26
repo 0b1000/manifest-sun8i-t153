@@ -166,7 +166,7 @@ Usage: ./build.sh repo <action>
 
   status                    Show git status across all writable repositories
   check                     Run checkpatch on Linux (--strict) and U-Boot
-  sync-patches              Export and verify zero-diff Linux/U-Boot patches
+  export                    Export Linux/U-Boot patches to br2 and armbian-build
 EOF
 }
 
@@ -175,7 +175,7 @@ usage_xfel() {
 Usage: ./build.sh xfel <action> [args...]
 
   enter [baud]              Auto-enter FEL via UART0 (FEL / U-Boot / Linux shell)
-  ram [--boot] [--baud R]   Safe DDR4 RAM-only boot (with --boot: auto-FEL, bootz, wait login:)
+  ram [--baud R]            Auto-enter FEL, load DDR4 via xfel, bootz, and wait login:
   flash [all|spl|uboot|env|kernel|ubi]
                             Flash SPI-NAND partition(s) via xfel (default: all, requires YES)
 EOF
@@ -232,8 +232,8 @@ Components:
   zephyr    build [rpmsg|hello|expansion|all|<app-dir>] | menuconfig [target] | clean
 
 Workspace & Devices:
-  repo      status | check | sync-patches
-  xfel      enter [baud] | ram [--boot] [--baud R] | flash [all|spl|uboot|env|kernel|ubi]
+  repo      status | check | export
+  xfel      enter [baud] | ram [--baud R] | flash [all|spl|uboot|env|kernel|ubi]
   net       deploy [all|tftp|nfs] | boot [--baud R]
   serial    uart0 [baud] | uart2 [baud] | wait <dev> <pat> | exec <dev> <cmd>
   doctor                    Read-only, privacy-safe environment readiness check

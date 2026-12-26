@@ -60,7 +60,7 @@ xfel_wait_device() {
 cmd_xfel_enter() {
   local baud="${1:-115200}"
   validate_baud "${baud}"
-  local xfel dev probe out
+  local xfel dev out
   xfel="$(detect_xfel)"
   if out="$("${xfel}" version 2>/dev/null)"; then
     echo "[OK] Already in FEL: ${out}"
@@ -68,25 +68,17 @@ cmd_xfel_enter() {
   fi
 
   dev="$(resolve_serial_dev uart0)"
-  probe="$(serial_cli exec --dev "${dev}" --baud "${baud}" --cmd "" \
-    --wait '=> ' --wait '# ' --wait '$ ' --wait 'login:' \
-    --wait 'Hit any key to stop autoboot' --timeout 4 || true)"
-
-  if [[ "${probe}" == *"Hit any key to stop autoboot"* ]]; then
-    serial_cli exec --dev "${dev}" --baud "${baud}" --cmd " " --wait '=> ' --timeout 5 >/dev/null
-    probe="=> "
-  fi
-
-  case "${probe}" in
-    *"=> "*)
+  serial_probe_prompt "${dev}" "${baud}"
+  case "${SERIAL_PROMPT}" in
+    uboot)
       echo "[xfel] Detected U-Boot prompt; sending 'fel'..." >&2
-      serial_cli exec --dev "${dev}" --baud "${baud}" --cmd "fel" --no-wait >/dev/null
+      serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd=fel" --no-wait >/dev/null
       ;;
-    *"# "*|*"$ "*)
+    linux)
       echo "[xfel] Detected Linux shell; sending 'reboot fel'..." >&2
-      serial_cli exec --dev "${dev}" --baud "${baud}" --cmd "reboot fel" --no-wait >/dev/null
+      serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd=reboot fel" --no-wait >/dev/null
       ;;
-    *"login:"*)
+    login)
       die "Board is at login prompt; log in first, then retry."
       ;;
     *)
@@ -102,27 +94,24 @@ cmd_xfel_enter() {
 }
 
 cmd_xfel_ram() {
-  local do_boot=0 baud="115200"
+  local baud="115200"
   while [[ $# -gt 0 ]]; do
     case "$1" in
-      --boot) do_boot=1; shift ;;
       --baud) baud="${2:?missing value for --baud}"; shift 2 ;;
-      *)      die "Unknown option '$1' for xfel ram (expected: --boot, --baud <rate>)" ;;
+      *)      die "Unknown option '$1' for xfel ram (expected: --baud <rate>)" ;;
     esac
   done
   validate_baud "${baud}"
 
-  local xfel img dev boot_cmd hit
+  local xfel img dev boot_cmd
   xfel="$(detect_xfel)"
+  dev="$(resolve_serial_dev uart0)"
   img="${BR2_OUT}/images"
   for f in u-boot.bin zImage sun8i-t153-atk-dlt153s-nand.dtb rootfs.cpio.gz; do
     [[ -f "${img}/${f}" ]] || die "Missing ${img}/${f}. Run './build.sh buildroot build' first."
   done
 
-  if (( do_boot )); then
-    dev="$(resolve_serial_dev uart0)"
-    cmd_xfel_enter "${baud}"
-  fi
+  cmd_xfel_enter "${baud}"
 
   echo "[RAM] Initializing DDR4 (atk-dlt153s)..."
   "${xfel}" ddr atk-dlt153s
@@ -133,26 +122,10 @@ cmd_xfel_ram() {
   echo "[RAM] Executing U-Boot @ DDR4 0x43500000..."
   "${xfel}" exec 0x43500000
 
+  # Addresses match net-boot and avoid 0x42100000..0x42400000 (E907 reserved memory).
   boot_cmd="$(xfel_ram_bootcmd)"
-  if (( ! do_boot )); then
-    # Addresses match net-boot and avoid 0x42100000..0x42400000 (E907 reserved memory).
-    echo "Loaded into DDR4 (no flash touched). At the U-Boot prompt run:"
-    printf '%s\n' "${boot_cmd}" | sed 's/^/  /'
-    return 0
-  fi
-
-  local hit_file wait_rc=0
-  hit_file="$(mktemp)"
-  serial_cli wait --dev "${dev}" --baud "${baud}" \
-    '--pattern==> ' '--pattern=Hit any key to stop autoboot' --timeout 15 \
-    > "${hit_file}" || wait_rc=$?
-  cat "${hit_file}"
-  hit="$(<"${hit_file}")"
-  rm -f "${hit_file}"
-  if (( wait_rc != 0 )); then
-    return "${wait_rc}"
-  fi
-  if [[ "${hit}" == *"Hit any key to stop autoboot"* ]]; then
+  serial_wait_capture "${dev}" "${baud}" 15 '=> ' 'Hit any key to stop autoboot'
+  if [[ "${SERIAL_CAPTURED}" == *"Hit any key to stop autoboot"* ]]; then
     serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd= " '--wait==> ' --timeout 5
   fi
   serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd=${boot_cmd}" '--wait=login:' --timeout 45

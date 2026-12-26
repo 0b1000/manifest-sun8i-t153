@@ -200,39 +200,21 @@ EOF
 
 net_goto_uboot() {
   local dev="$1" baud="$2"
-  local probe hit_file wait_rc=0 hit
-  probe="$(serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd=" \
-    '--wait==> ' '--wait=# ' '--wait=$ ' '--wait=login:' \
-    '--wait=Hit any key to stop autoboot' --timeout 4 || true)"
-
-  if [[ "${probe}" == *"Hit any key to stop autoboot"* ]]; then
-    serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd= " '--wait==> ' --timeout 5 >/dev/null
-    return 0
-  fi
-
-  case "${probe}" in
-    *"=> "*)
+  serial_probe_prompt "${dev}" "${baud}"
+  case "${SERIAL_PROMPT}" in
+    uboot)
       return 0
       ;;
-    *"# "*|*"$ "*)
+    linux)
       echo "[net] Detected Linux shell; sending 'reboot' to enter U-Boot..." >&2
       serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd=reboot" --no-wait >/dev/null
-      hit_file="$(mktemp)"
-      serial_cli wait --dev "${dev}" --baud "${baud}" \
-        '--pattern=Hit any key to stop autoboot' '--pattern==> ' --timeout 25 \
-        > "${hit_file}" || wait_rc=$?
-      cat "${hit_file}"
-      hit="$(<"${hit_file}")"
-      rm -f "${hit_file}"
-      if (( wait_rc != 0 )); then
-        return "${wait_rc}"
-      fi
-      if [[ "${hit}" == *"Hit any key to stop autoboot"* ]]; then
+      serial_wait_capture "${dev}" "${baud}" 25 'Hit any key to stop autoboot' '=> '
+      if [[ "${SERIAL_CAPTURED}" == *"Hit any key to stop autoboot"* ]]; then
         serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd= " '--wait==> ' --timeout 5 >/dev/null
       fi
       return 0
       ;;
-    *"login:"*)
+    login)
       die "Board is at login prompt; log in or reset to U-Boot first."
       ;;
     *)

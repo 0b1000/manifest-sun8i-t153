@@ -60,7 +60,7 @@ When modifying drivers or DT bindings, also compile affected files with `W=1` (a
 After committing changes in the Linux repository, run from the project root:
 
 ```bash
-./build.sh repo sync-patches
+./build.sh repo export
 ```
 
 This exports `git format-patch <base-tag>..HEAD` into both:

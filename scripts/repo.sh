@@ -33,8 +33,10 @@ check_uboot() {
 }
 
 cmd_repo_check() {
-  check_linux
-  check_uboot
+  local rc=0
+  check_linux || rc=1
+  check_uboot || rc=1
+  return "${rc}"
 }
 
 replace_patches() {
@@ -52,7 +54,7 @@ replace_patches() {
   rmdir -- "${stage}"
 }
 
-cmd_repo_sync_patches() {
+cmd_repo_export() {
   local linux_ver="${LINUX_DIR##*/linux-}"
   [[ -n "${linux_ver}" && "${linux_ver}" != "${LINUX_DIR}" ]] || \
     die "Cannot derive Linux version from LINUX_DIR='${LINUX_DIR}'."
@@ -70,25 +72,18 @@ cmd_repo_sync_patches() {
   # shellcheck disable=SC2064
   trap "rm -rf -- '${tmp_dir}'" EXIT
 
-  local tmp_br2_linux="${tmp_dir}/br2-linux"
-  local tmp_armbian_linux="${tmp_dir}/armbian-linux"
-  local tmp_br2_uboot="${tmp_dir}/br2-uboot"
-  local tmp_armbian_uboot="${tmp_dir}/armbian-uboot"
+  local tmp_linux="${tmp_dir}/linux"
+  local tmp_uboot="${tmp_dir}/uboot"
 
-  mkdir -p "${tmp_br2_linux}" "${tmp_armbian_linux}" "${tmp_br2_uboot}" "${tmp_armbian_uboot}"
+  mkdir -p "${tmp_linux}" "${tmp_uboot}"
 
-  git -C "${LINUX_DIR}" format-patch -q -o "${tmp_br2_linux}" "${linux_base}..HEAD"
-  git -C "${LINUX_DIR}" format-patch -q -o "${tmp_armbian_linux}" "${linux_base}..HEAD"
-  git -C "${UBOOT_DIR}" format-patch -q -o "${tmp_br2_uboot}" "${uboot_base}..HEAD"
-  git -C "${UBOOT_DIR}" format-patch -q -o "${tmp_armbian_uboot}" "${uboot_base}..HEAD"
+  git -C "${LINUX_DIR}" format-patch -q -o "${tmp_linux}" "${linux_base}..HEAD"
+  git -C "${UBOOT_DIR}" format-patch -q -o "${tmp_uboot}" "${uboot_base}..HEAD"
 
-  diff -ruN "${tmp_br2_linux}" "${tmp_armbian_linux}"
-  diff -ruN "${tmp_br2_uboot}" "${tmp_armbian_uboot}"
-
-  replace_patches "${tmp_br2_linux}" "${br2_linux_patches}"
-  replace_patches "${tmp_armbian_linux}" "${armbian_linux_patches}"
-  replace_patches "${tmp_br2_uboot}" "${br2_uboot_patches}"
-  replace_patches "${tmp_armbian_uboot}" "${armbian_uboot_patches}"
+  replace_patches "${tmp_linux}" "${br2_linux_patches}"
+  replace_patches "${tmp_linux}" "${armbian_linux_patches}"
+  replace_patches "${tmp_uboot}" "${br2_uboot_patches}"
+  replace_patches "${tmp_uboot}" "${armbian_uboot_patches}"
 
   echo "OK: Linux patches synced ($(find "${br2_linux_patches}" -maxdepth 1 -name '*.patch' | wc -l) files, base=${linux_base})"
   echo "OK: U-Boot patches synced ($(find "${br2_uboot_patches}" -maxdepth 1 -name '*.patch' | wc -l) files, base=${uboot_base})"
@@ -100,7 +95,7 @@ cmd_repo() {
   case "${sub}" in
     status)          cmd_repo_status "$@" ;;
     check)           cmd_repo_check "$@" ;;
-    sync-patches)    cmd_repo_sync_patches "$@" ;;
+    export)          cmd_repo_export "$@" ;;
     help|-h|--help)  usage_repo ;;
     *)               usage_repo >&2; die "Unknown repo action '${sub}'" ;;
   esac

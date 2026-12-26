@@ -24,6 +24,46 @@ serial_cli() {
   python3 "${SCRIPT_DIR}/scripts/serial_cli.py" "$@"
 }
 
+# Wait for any pattern while streaming output to stdout; stores captured text in SERIAL_CAPTURED.
+serial_wait_capture() {
+  local dev="$1" baud="$2" timeout="$3"
+  shift 3
+  local tmp rc=0
+  local -a args=(wait --dev "${dev}" --baud "${baud}" --timeout "${timeout}")
+  local p
+  for p in "$@"; do args+=("--pattern=${p}"); done
+  tmp="$(mktemp)"
+  serial_cli "${args[@]}" > "${tmp}" || rc=$?
+  cat "${tmp}"
+  # shellcheck disable=SC2034
+  SERIAL_CAPTURED="$(<"${tmp}")"
+  rm -f "${tmp}"
+  return "${rc}"
+}
+
+# Probe active UART0 prompt; intercepts autoboot if needed and sets SERIAL_PROMPT.
+serial_probe_prompt() {
+  local dev="$1" baud="$2"
+  local probe
+  probe="$(serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd=" \
+    '--wait==> ' '--wait=# ' '--wait=$ ' '--wait=login:' \
+    '--wait=Hit any key to stop autoboot' --timeout 4 || true)"
+
+  if [[ "${probe}" == *"Hit any key to stop autoboot"* ]]; then
+    serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd= " '--wait==> ' --timeout 5 >/dev/null
+    SERIAL_PROMPT="uboot"
+    return 0
+  fi
+
+  # shellcheck disable=SC2034
+  case "${probe}" in
+    *"=> "*)          SERIAL_PROMPT="uboot" ;;
+    *"# "*|*"$ "*)    SERIAL_PROMPT="linux" ;;
+    *"login:"*)       SERIAL_PROMPT="login" ;;
+    *)                SERIAL_PROMPT="unknown" ;;
+  esac
+}
+
 cmd_serial() {
   local sub="${1:-help}"
   shift || true

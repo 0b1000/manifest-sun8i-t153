@@ -33,7 +33,7 @@
 - **SRAM `0x40000..0x47fff`**：SPI-NAND 冷启动时 BROM 将 `eGON.BT0` SPL 加载到 SRAM `0x40000`；**FEL 模式下该 SRAM 区间是 BROM 自身 USB/堆栈区**，切勿在 FEL 下用 `xfel write` 向 SRAM `0x40000` 写入（与 SPI-NAND Flash 偏移 `0x40000` / `mtd1` 不同）。
 - `0x44000..0x47fff`：SRAM_C 驻留主线 U-Boot ARMv7 PSCI v1.0 安全监控代码（`CONFIG_ARMV7_SECURE_BASE`）。
 - `0x42100000..0x42400000`：E907 `no-map` 保留区（1 MiB 对齐避免 ARMv7 `map_lowmem()` `pmd_bad`）；U-Boot `kernel_addr_r` 必须保持 `0x46000000`。
-- **操作约束**：改动 U-Boot `defconfig` 或 `.env` 后先跑 `uboot-reconfigure`；改动 `linux-7.3` 或 `u-boot-2026.10` 后运行 `./build.sh repo sync-patches`；**未经用户明确确认，切勿覆盖既有 TF 卡数据分区**。
+- **操作约束**：改动 U-Boot `defconfig` 或 `.env` 后先跑 `uboot-reconfigure`；改动 `linux-7.3` 或 `u-boot-2026.10` 后运行 `./build.sh repo export`；**未经用户明确确认，切勿覆盖既有 TF 卡数据分区**。
 
 ### E907 Zephyr (`zephyr-4.5`) 硬件与工具链避坑
 - **上游基线**：基于 Zephyr `v4.5.1`（`base-v4.5.1`），含 T153 E907 支持与 `.resource_table` `__used` 修复。

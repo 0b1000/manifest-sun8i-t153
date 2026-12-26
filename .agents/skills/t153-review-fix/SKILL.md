@@ -66,7 +66,7 @@ Backup branches are kept until the user removes them (do not delete automaticall
    - Verify affected paths and core regressions on real hardware (preferring RAM-only per Safety Rules), and honestly report anything untested.
 6. **Backup, `autosquash` & Sync**
    - **Core repos (after user approval)**: save backup branch, run `git rebase -i --autosquash <base>`, only drop a commit emptied by `fixup!` after proving zero net change (`git diff --quiet && git diff --cached --quiet HEAD^`), and prove `git diff <backup> HEAD` is empty.
-   - **Downstream patch sync (no confirmation needed)**: run `./build.sh repo sync-patches`, then follow the rolling patch-series rule in the **Commit & Approval Matrix**.
+   - **Downstream patch export (no confirmation needed)**: run `./build.sh repo export`, then follow the rolling patch-series rule in the **Commit & Approval Matrix**.
 7. **Pre-Push Parity Audit**
    - Run [scripts/verify-parity.sh](./scripts/verify-parity.sh) and confirm `RESULT: ALL CHECKS PASSED`.
    - Report exact manual push commands (using `--force-with-lease` for any rewritten branch).

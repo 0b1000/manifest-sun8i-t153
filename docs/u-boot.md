@@ -39,7 +39,7 @@ Key outputs under `out/<u-boot-dir>/`:
 ./build.sh uboot check
 
 # Export identical patch series into br2-sun8i-t153 and armbian-build
-./build.sh repo sync-patches
+./build.sh repo export
 ```
 
 Patches are exported to:

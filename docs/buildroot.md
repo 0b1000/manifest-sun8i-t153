@@ -26,7 +26,7 @@ Builds directly from the local Linux and U-Boot working trees using `LINUX_OVERR
 
 ### Mode B: Reproducible Upstream Tarball + Patchset Build
 
-Omits `BR2_PACKAGE_OVERRIDE_FILE`. Buildroot downloads the upstream Linux and U-Boot tarballs pinned in `alientek_atk_dlt153s_nand_defconfig` and applies the patches stored in `<br2-ext>/board/alientek/atk-dlt153s-nand/patches/{linux,uboot}/` (keep them in sync with `./build.sh repo sync-patches`):
+Omits `BR2_PACKAGE_OVERRIDE_FILE`. Buildroot downloads the upstream Linux and U-Boot tarballs pinned in `alientek_atk_dlt153s_nand_defconfig` and applies the patches stored in `<br2-ext>/board/alientek/atk-dlt153s-nand/patches/{linux,uboot}/` (keep them in sync with `./build.sh repo export`):
 
 ```bash
 ./build.sh buildroot build tar

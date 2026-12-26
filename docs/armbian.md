@@ -4,7 +4,7 @@ Armbian build framework port for **Alientek ATK-DLT153S-NAND (`sun8i-t153`)**, p
 
 - **Repository**: `0b1000/armbian-build-sun8i-t153`
 - **Upstream remote (optional for rebase)**: `https://github.com/armbian/build.git`
-- **Patch directories** (synced via `./build.sh repo sync-patches`):
+- **Patch directories** (synced via `./build.sh repo export`):
   - `patch/kernel/archive/sun8i-t153-<x.y>/`
   - `patch/u-boot/u-boot-sun8i-t153/`
 
@@ -12,7 +12,7 @@ Armbian build framework port for **Alientek ATK-DLT153S-NAND (`sun8i-t153`)**, p
 
 Install the common base packages and check disk space (~20 GiB+) following [setup.md#1-common-base-packages](setup.md#1-common-base-packages) and [setup.md#3-per-component-extra-packages](setup.md#3-per-component-extra-packages) (`compile.sh` installs remaining Armbian dependencies automatically).
 
-Before building after modifying Linux or U-Boot, run `./build.sh repo sync-patches` from the project root so Armbian uses the latest patch series from [kernel.md](kernel.md) and [u-boot.md](u-boot.md).
+Before building after modifying Linux or U-Boot, run `./build.sh repo export` from the project root so Armbian uses the latest patch series from [kernel.md](kernel.md) and [u-boot.md](u-boot.md).
 
 ## 2. Build Full TF Card Image
 
@@ -32,7 +32,7 @@ Image layout notes:
 
 ## 3. Update Kernel / DTB / U-Boot (Without Reflashing)
 
-`sun8i-t153` is not published in upstream Armbian apt repositories. After running `./build.sh repo sync-patches`, rebuild only the changed `.deb` package(s) from the project root:
+`sun8i-t153` is not published in upstream Armbian apt repositories. After running `./build.sh repo export`, rebuild only the changed `.deb` package(s) from the project root:
 
 ```bash
 # Kernel + DTB (outputs output/debs/linux-image-* and linux-dtb-*)

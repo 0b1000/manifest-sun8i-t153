@@ -32,7 +32,7 @@ After syncing the workspace (and completing [`docs/setup.md`](docs/setup.md)), y
 ./build.sh help serial              # Per-object help (kernel|uboot|buildroot|armbian|zephyr|repo|xfel|net|serial)
 ./build.sh repo status              # git status across all 6 writable repos
 ./build.sh repo check               # Linux checkpatch --strict & U-Boot checkpatch
-./build.sh repo sync-patches        # Export & verify zero-diff Linux/U-Boot patches
+./build.sh repo export              # Export Linux/U-Boot patches to br2 and armbian-build
 ./build.sh kernel build             # Build Linux zImage/DTBs/modules (also: make/check/clean)
 ./build.sh kernel make menuconfig   # Pass any make args with ARCH/CROSS_COMPILE/O preset
 ./build.sh uboot make savedefconfig # Same make passthrough for U-Boot
@@ -41,7 +41,7 @@ After syncing the workspace (and completing [`docs/setup.md`](docs/setup.md)), y
 ./build.sh armbian build all        # Armbian TF image (or 'kernel' / 'uboot'; also: exec <args...>)
 ./build.sh zephyr build rpmsg       # Zephyr E907 rpmsg_echo -> out/amp_rv0.bin
 ./build.sh xfel enter               # Auto-enter FEL via UART0 (U-Boot/Linux shell)
-./build.sh xfel ram                 # Safe DDR4 RAM-only load via xfel (add --boot for auto bootz)
+./build.sh xfel ram                 # Safe DDR4 RAM-only boot via xfel + UART0 (auto-FEL -> login:)
 ./build.sh xfel flash kernel        # Flash single partition (all|spl|uboot|env|kernel|ubi)
 ./build.sh net deploy tftp          # Deploy TFTP/NFS assets (all|tftp|nfs)
 ./build.sh net boot                 # Execute DHCP+TFTP+NFSv3 boot over UART0
@@ -79,8 +79,8 @@ repo forall -g dev -p -c 'git status -s'
 # Switch to local tracking branches matching each dest-branch
 repo forall -g dev -p -c 'git checkout -B "$REPO_RREV" "github/$REPO_RREV"'
 
-# Export and verify zero-diff Linux/U-Boot patches
-./build.sh repo sync-patches
+# Export Linux/U-Boot patches to br2 and armbian-build
+./build.sh repo export
 
 # Push all writable repos back to GitHub
 repo forall -g dev -p -c 'git push github "HEAD:$REPO_RREV"'
