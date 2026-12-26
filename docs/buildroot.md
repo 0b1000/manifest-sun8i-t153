@@ -34,6 +34,17 @@ Omits `BR2_PACKAGE_OVERRIDE_FILE`. Buildroot downloads the upstream Linux and U-
 
 For targeted `make` invocations (for example `menuconfig` or `uboot-reconfigure`), use `./build.sh buildroot make <args...>` (defaults to `BR2_MODE=local`; prefix `BR2_MODE=tar` to omit `local.mk`).
 
+### Incremental Rebuild After Kernel Upgrade
+
+Avoid `./build.sh buildroot clean` during routine kernel upgrades (it rebuilds `host-python3`, `host-libopenssl`, `host-eudev`, etc.). Remove stale module directories and rebuild only the kernel and out-of-tree modules:
+
+```bash
+rm -rf out/buildroot-mainline/target/lib/modules/<old-version>
+./build.sh buildroot make linux-rebuild
+./build.sh buildroot make esp-hosted-linux-rebuild
+./build.sh buildroot build local
+```
+
 ## 3. Generated Images (`out/buildroot-mainline/images/`)
 
 | File | Description |
