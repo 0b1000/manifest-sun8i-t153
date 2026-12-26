@@ -17,6 +17,7 @@
     <linkfile src="build.sh" dest="build.sh" />
     <linkfile src="MAINLINE_UPSTREAM_PROGRESS.md" dest="MAINLINE_UPSTREAM_PROGRESS.md" />
     <linkfile src=".agents" dest=".agents" />
+    <linkfile src="AGENTS.md" dest="AGENTS.md" />
   </project>
 
   <!-- Writable source trees (full history, no clone-depth) -->
