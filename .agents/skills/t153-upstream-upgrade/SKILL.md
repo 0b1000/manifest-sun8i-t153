@@ -18,7 +18,7 @@ See [references/repo-upgrade-guides.md](./references/repo-upgrade-guides.md) for
 ## Safety Rules
 
 - Keep the previous branch intact (point upgrade: create `backup/pre-upgrade-<YYYYMMDD>`; major/minor upgrade: keep `sun8i-t153/<old>` archived and create `sun8i-t153/<new>`).
-- Never modify `/home/citrus/t153/ATK-DLT153S-SDK`, read `manifest/.env.local`, or push/force-push without explicit user confirmation.
+- Never modify the vendor SDK (`ATK-DLT153S-SDK`), read `manifest/.env.local`, or push/force-push without explicit user confirmation.
 - Upgrade bottom-up: `linux` → `u-boot` → `zephyr` (plus module pins) → `buildroot` / `br2` → `armbian-build` → `manifest`.
 
 ## Workflow

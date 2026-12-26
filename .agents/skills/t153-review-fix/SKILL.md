@@ -10,7 +10,7 @@ description: >-
 
 # T153 Mainline Review & Fix Workflow
 
-Follow these principles and phases to bring any repo in `/home/citrus/t153/t153-mainline` to **upstream mainline submission standards**. Current repo directories, versions, and branches live in `manifest/default.xml` and `manifest/dev.xml`; discover each repo's base ref dynamically (`git tag --merged HEAD --sort=-version:refname -l 'base-*' | head -n 1`, or `origin/main` when no `base-*` tag exists).
+Follow these principles and phases to bring any repo in this workspace to **upstream mainline submission standards**. Current repo directories, versions, and branches live in `manifest/default.xml` and `manifest/dev.xml`; discover each repo's base ref dynamically (`git tag --merged HEAD --sort=-version:refname -l 'base-*' | head -n 1`, or `origin/main` when no `base-*` tag exists).
 
 ## Core Principles (Priority Order)
 
