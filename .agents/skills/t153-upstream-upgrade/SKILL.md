@@ -17,7 +17,7 @@ See [references/repo-upgrade-guides.md](./references/repo-upgrade-guides.md) for
 
 ## Safety Rules
 
-- Keep the previous branch intact (point upgrade: create `backup/pre-upgrade-<YYYYMMDD>`; major/minor upgrade: keep `sun8i-t153/<old>` archived and create `sun8i-t153/<new>`).
+- Only maintain the latest version per component (deprecate old branches after upgrade); keep a temporary `backup/pre-upgrade-<YYYYMMDD>` branch locally until verification passes.
 - Never modify the vendor SDK (`ATK-DLT153S-SDK`), read `manifest/.env.local`, or push/force-push without explicit user confirmation.
 - Upgrade bottom-up: `linux` → `u-boot` → `zephyr` (plus module pins) → `buildroot` / `br2` → `armbian-build` → `manifest`.
 
@@ -47,7 +47,7 @@ See [references/repo-upgrade-guides.md](./references/repo-upgrade-guides.md) for
    - For `u-boot`, keep `dts/upstream/` aligned with upgraded `linux`.
    - For `zephyr`, align pinned module revisions (`open-amp`, `libmetal`) with upstream `west.yml`.
    - If versions or directory names changed, update `default.xml`, `dev.xml`, `manifest/scripts/*.sh`, `br2`, `armbian-build`, and docs (`t153-review-fix` discovers `base-*` tags dynamically).
-   - Run `./build.sh repo export` and update the single rolling patch-series commit in `armbian-build-*` and `br2-sun8i-t153-*` via `git commit --fixup=<anchor>` + `autosquash` (rewording the version in the anchor subject if changed; never create a second `sync` commit). See `t153-review-fix` **Commit & Approval Matrix**.
+   - Run `./build.sh repo export` and update the single rolling patch-series commit in `armbian-build-*` and `br2-sun8i-t153-*` via `git commit --fixup=<anchor>` + `autosquash` (keep anchor subject version-agnostic; never create a second `sync` commit). See `t153-review-fix` **Commit & Approval Matrix**.
 6. **Verify & Finalize**
    - Hand off to **`t153-review-fix`** for review, build/schema checks, RAM-only board verification, and [verify-parity.sh](../t153-review-fix/scripts/verify-parity.sh).
    - After verification passes, update/create the target `sun8i-t153/*` branch and report old tag → new tag, dropped/adapted commits, test results, and manual push commands (`--force-with-lease` for any rewritten branch, including integration branches whose rolling patch-series commit was autosquashed).
