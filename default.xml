@@ -37,8 +37,8 @@
 
   <!-- Armbian build framework -->
   <project name="armbian-build-sun8i-t153"
-           path="armbian-build-26.5"
-           revision="sun8i-t153/26.5"
+           path="armbian-build-26.11"
+           revision="sun8i-t153/26.11"
            clone-depth="1" />
 
   <!-- E907 Zephyr RTOS -->

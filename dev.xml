@@ -37,9 +37,9 @@
            dest-branch="main"
            groups="default,dev" />
   <project name="armbian-build-sun8i-t153"
-           path="armbian-build-26.5"
-           revision="sun8i-t153/26.5"
-           dest-branch="sun8i-t153/26.5"
+           path="armbian-build-26.11"
+           revision="sun8i-t153/26.11"
+           dest-branch="sun8i-t153/26.11"
            groups="default,dev" />
 
   <!-- Read-only unmodified upstream Buildroot -->

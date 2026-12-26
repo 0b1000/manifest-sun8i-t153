@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 
-# Armbian (armbian-build-26.5) actions (sourced by build.sh).
+# Armbian (armbian-build-26.11) actions (sourced by build.sh).
 
 armbian_build() {
   local target="${1:-all}"
