@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 
-# Serial console launcher helpers (sourced by build.sh).
+# Pure pyserial console and non-interactive CI/AI helpers (sourced by build.sh).
 
 resolve_serial_dev() {
   local target="$1"
@@ -16,24 +16,73 @@ resolve_serial_dev() {
   echo "${dev}"
 }
 
+validate_baud() {
+  [[ "$1" =~ ^[0-9]+$ ]] || die "Invalid baud rate '$1'"
+}
+
+serial_cli() {
+  python3 "${SCRIPT_DIR}/scripts/serial_cli.py" "$@"
+}
+
 cmd_serial() {
   local sub="${1:-help}"
   shift || true
+  local target dev baud="115200" timeout="" cmd=""
+  local -a patterns=()
+
   case "${sub}" in
     uart0|uart2)
-      local baud="${1:-115200}"
-      [[ "${baud}" =~ ^[0-9]+$ ]] || die "Invalid baud rate '${baud}'"
-      command -v picocom >/dev/null 2>&1 || die "picocom not found. See docs/setup.md#5-review-schema--on-board-verification-tools-optional."
-      local dev
+      baud="${1:-115200}"
+      validate_baud "${baud}"
       dev="$(resolve_serial_dev "${sub}")"
-      exec picocom -b "${baud}" "${dev}"
+      exec python3 "${SCRIPT_DIR}/scripts/serial_cli.py" term --dev "${dev}" --baud "${baud}"
+      ;;
+    wait)
+      [[ $# -ge 2 ]] || die "Usage: ./build.sh serial wait <uart0|uart2> <pattern> [--timeout SEC] [--baud BAUD]"
+      target="$1"; shift
+      patterns+=("$1"); shift
+      while [[ $# -gt 0 ]]; do
+        case "$1" in
+          --timeout) timeout="${2:?missing value for --timeout}"; shift 2 ;;
+          --baud)    baud="${2:?missing value for --baud}"; shift 2 ;;
+          --pattern) patterns+=("${2:?missing value for --pattern}"); shift 2 ;;
+          *)         die "Unknown option '$1' for serial wait" ;;
+        esac
+      done
+      validate_baud "${baud}"
+      dev="$(resolve_serial_dev "${target}")"
+      local -a args=(wait --dev "${dev}" --baud "${baud}")
+      local p
+      for p in "${patterns[@]}"; do args+=(--pattern "${p}"); done
+      [[ -n "${timeout}" ]] && args+=(--timeout "${timeout}")
+      serial_cli "${args[@]}"
+      ;;
+    exec)
+      [[ $# -ge 2 ]] || die "Usage: ./build.sh serial exec <uart0|uart2> <cmd> [--wait PAT] [--timeout SEC] [--baud BAUD]"
+      target="$1"; shift
+      cmd="$1"; shift
+      while [[ $# -gt 0 ]]; do
+        case "$1" in
+          --timeout) timeout="${2:?missing value for --timeout}"; shift 2 ;;
+          --baud)    baud="${2:?missing value for --baud}"; shift 2 ;;
+          --wait)    patterns+=("${2:?missing value for --wait}"); shift 2 ;;
+          *)         die "Unknown option '$1' for serial exec" ;;
+        esac
+      done
+      validate_baud "${baud}"
+      dev="$(resolve_serial_dev "${target}")"
+      local -a args=(exec --dev "${dev}" --baud "${baud}" --cmd "${cmd}")
+      local p
+      for p in "${patterns[@]}"; do args+=(--wait "${p}"); done
+      [[ -n "${timeout}" ]] && args+=(--timeout "${timeout}")
+      serial_cli "${args[@]}"
       ;;
     help|-h|--help)
       usage_serial
       ;;
     *)
       usage_serial >&2
-      die "Unknown serial target '${sub}'"
+      die "Unknown serial command '${sub}'"
       ;;
   esac
 }

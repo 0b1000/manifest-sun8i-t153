@@ -40,11 +40,13 @@ After syncing the workspace (and completing [`docs/setup.md`](docs/setup.md)), y
 ./build.sh buildroot make uboot-reconfigure
 ./build.sh armbian build all        # Armbian TF image (or 'kernel' / 'uboot'; also: exec <args...>)
 ./build.sh zephyr build rpmsg       # Zephyr E907 rpmsg_echo -> out/amp_rv0.bin
-./build.sh xfel ram                 # Safe DDR4 RAM-only boot via xfel
+./build.sh xfel enter               # Auto-enter FEL via UART0 (U-Boot/Linux shell)
+./build.sh xfel ram                 # Safe DDR4 RAM-only load via xfel (add --boot for auto bootz)
 ./build.sh xfel flash kernel        # Flash single partition (all|spl|uboot|env|kernel|ubi)
 ./build.sh net deploy tftp          # Deploy TFTP/NFS assets (all|tftp|nfs)
 ./build.sh net boot                 # Print U-Boot DHCP+TFTP+NFSv3 commands
-./build.sh serial uart0             # Open UART0 via UART0_DEV (or 'uart2')
+./build.sh serial uart0             # Open pyserial UART0 console (or 'uart2')
+./build.sh serial exec uart0 "uname -a"  # Non-interactive command (also: 'wait <dev> <pat>')
 ./build.sh all                      # Shortcut: buildroot build local && zephyr build rpmsg
 ./build.sh clean                    # Shortcut: clean kernel/uboot/buildroot/zephyr outputs
 ```

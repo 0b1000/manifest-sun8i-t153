@@ -172,7 +172,8 @@ usage_xfel() {
   cat <<'EOF'
 Usage: ./build.sh xfel <action> [args...]
 
-  ram                       Safe DDR4 RAM-only boot via xfel (no flash touched)
+  enter [baud]              Auto-enter FEL via UART0 (FEL / U-Boot / Linux shell)
+  ram [--boot] [--baud R]   Safe DDR4 RAM-only boot (with --boot: auto-FEL, bootz, wait login:)
   flash [all|spl|uboot|env|kernel|ubi]
                             Flash SPI-NAND partition(s) via xfel (default: all, requires YES)
 EOF
@@ -189,10 +190,16 @@ EOF
 
 usage_serial() {
   cat <<'EOF'
-Usage: ./build.sh serial <uart0|uart2> [baud]
+Usage: ./build.sh serial <action> [args...]
 
-  uart0 [baud]              Open Linux/U-Boot UART0 via UART0_DEV (default: 115200)
-  uart2 [baud]              Open Zephyr E907 UART2 via UART2_DEV (default: 115200)
+  uart0 [baud]              Interactive pyserial console on UART0_DEV (default: 115200)
+  uart2 [baud]              Interactive pyserial console on UART2_DEV (default: 115200)
+  wait  <uart0|uart2> <pat> [--pattern P] [--timeout S] [--baud R]
+                            Stream serial output until pattern matches (exit 0/1)
+  exec  <uart0|uart2> <cmd> [--wait P] [--timeout S] [--baud R]
+                            Send command(s) and wait for prompt/pattern (default: '=> ' or '# ')
+
+Interactive hotkeys: Ctrl-] or Ctrl-A Ctrl-X quit | Ctrl-A Ctrl-A send Ctrl-A | Ctrl-A Ctrl-H help
 EOF
 }
 
@@ -224,9 +231,9 @@ Components:
 
 Workspace & Devices:
   repo      status | check | sync-patches
-  xfel      ram | flash [all|spl|uboot|env|kernel|ubi]
+  xfel      enter [baud] | ram [--boot] [--baud R] | flash [all|spl|uboot|env|kernel|ubi]
   net       deploy [all|tftp|nfs] | boot
-  serial    uart0 [baud] | uart2 [baud]
+  serial    uart0 [baud] | uart2 [baud] | wait <dev> <pat> | exec <dev> <cmd>
 
 Shortcuts:
   all                       Build zephyr (ZEPHYR_APP_SRC or rpmsg) and buildroot (local)

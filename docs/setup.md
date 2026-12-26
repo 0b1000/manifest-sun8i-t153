@@ -96,7 +96,7 @@ Install these when running mainline quality gates (`dt_binding_check`, `dtbs_che
 ```bash
 # Static analysis, SPDX check, shell linting, and serial access
 sudo apt-get install -y --no-install-recommends \
-  sparse shellcheck python3-ply python3-yaml python3-serial picocom
+  sparse shellcheck python3-ply python3-yaml python3-serial
 
 # Optional: cross-compile ARM64 sunxi targets when checking shared U-Boot code
 sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu

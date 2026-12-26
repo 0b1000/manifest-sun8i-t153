@@ -33,15 +33,96 @@ xfel_nand_write() {
   "${xfel}" spinand write "${offset}" "${file}"
 }
 
+xfel_ram_bootcmd() {
+  local img="${BR2_OUT}/images"
+  [[ -f "${img}/rootfs.cpio.gz" ]] || die "Missing ${img}/rootfs.cpio.gz. Run './build.sh buildroot build' first."
+  local rfs_hex
+  rfs_hex="$(printf '0x%x' "$(stat -c%s "${img}/rootfs.cpio.gz")")"
+  cat <<EOF
+setenv bootargs "console=ttyS0,115200"
+bootz 0x46000000 0x49000000:${rfs_hex} 0x43000000
+EOF
+}
+
+xfel_wait_device() {
+  local xfel="$1" timeout="${2:-20}"
+  local deadline=$((SECONDS + timeout)) out
+  while (( SECONDS < deadline )); do
+    if out="$("${xfel}" version 2>/dev/null)"; then
+      echo "${out}"
+      return 0
+    fi
+    sleep 0.25
+  done
+  return 1
+}
+
+cmd_xfel_enter() {
+  local baud="${1:-115200}"
+  validate_baud "${baud}"
+  local xfel dev probe out
+  xfel="$(detect_xfel)"
+  if out="$("${xfel}" version 2>/dev/null)"; then
+    echo "[OK] Already in FEL: ${out}"
+    return 0
+  fi
+
+  dev="$(resolve_serial_dev uart0)"
+  probe="$(serial_cli exec --dev "${dev}" --baud "${baud}" --cmd "" \
+    --wait '=> ' --wait '# ' --wait '$ ' --wait 'login:' \
+    --wait 'Hit any key to stop autoboot' --timeout 4 || true)"
+
+  if [[ "${probe}" == *"Hit any key to stop autoboot"* ]]; then
+    serial_cli exec --dev "${dev}" --baud "${baud}" --cmd " " --wait '=> ' --timeout 5 >/dev/null
+    probe="=> "
+  fi
+
+  case "${probe}" in
+    *"=> "*)
+      echo "[xfel] Detected U-Boot prompt; sending 'fel'..." >&2
+      serial_cli exec --dev "${dev}" --baud "${baud}" --cmd "fel" --no-wait >/dev/null
+      ;;
+    *"# "*|*"$ "*)
+      echo "[xfel] Detected Linux shell; sending 'reboot fel'..." >&2
+      serial_cli exec --dev "${dev}" --baud "${baud}" --cmd "reboot fel" --no-wait >/dev/null
+      ;;
+    *"login:"*)
+      die "Board is at login prompt; log in first, then retry."
+      ;;
+    *)
+      echo "[xfel] Prompt not detected; waiting for FEL device..." >&2
+      ;;
+  esac
+
+  if out="$(xfel_wait_device "${xfel}" 20)"; then
+    echo "[OK] FEL detected: ${out}"
+    return 0
+  fi
+  die "Timed out waiting for FEL device."
+}
+
 cmd_xfel_ram() {
-  local xfel img
+  local do_boot=0 baud="115200"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --boot) do_boot=1; shift ;;
+      --baud) baud="${2:?missing value for --baud}"; shift 2 ;;
+      *)      die "Unknown option '$1' for xfel ram (expected: --boot, --baud <rate>)" ;;
+    esac
+  done
+  validate_baud "${baud}"
+
+  local xfel img dev boot_cmd hit
   xfel="$(detect_xfel)"
   img="${BR2_OUT}/images"
   for f in u-boot.bin zImage sun8i-t153-atk-dlt153s-nand.dtb rootfs.cpio.gz; do
     [[ -f "${img}/${f}" ]] || die "Missing ${img}/${f}. Run './build.sh buildroot build' first."
   done
-  local rfs_hex
-  rfs_hex="$(printf '0x%x' "$(stat -c%s "${img}/rootfs.cpio.gz")")"
+
+  if (( do_boot )); then
+    dev="$(resolve_serial_dev uart0)"
+    cmd_xfel_enter "${baud}"
+  fi
 
   echo "[RAM] Initializing DDR4 (atk-dlt153s)..."
   "${xfel}" ddr atk-dlt153s
@@ -52,12 +133,22 @@ cmd_xfel_ram() {
   echo "[RAM] Executing U-Boot @ DDR4 0x43500000..."
   "${xfel}" exec 0x43500000
 
-  # Addresses match net-boot and avoid 0x42100000..0x42400000 (E907 reserved memory).
-  cat <<EOF
-Loaded into DDR4 (no flash touched). At the U-Boot prompt run:
-  setenv bootargs "console=ttyS0,115200"
-  bootz 0x46000000 0x49000000:${rfs_hex} 0x43000000
-EOF
+  boot_cmd="$(xfel_ram_bootcmd)"
+  if (( ! do_boot )); then
+    # Addresses match net-boot and avoid 0x42100000..0x42400000 (E907 reserved memory).
+    echo "Loaded into DDR4 (no flash touched). At the U-Boot prompt run:"
+    printf '%s\n' "${boot_cmd}" | sed 's/^/  /'
+    return 0
+  fi
+
+  hit="$(serial_cli wait --dev "${dev}" --baud "${baud}" \
+    --pattern '=> ' --pattern 'Hit any key to stop autoboot' --timeout 15)"
+  if [[ "${hit}" == *"Hit any key to stop autoboot"* ]]; then
+    serial_cli exec --dev "${dev}" --baud "${baud}" --cmd " " --wait '=> ' --timeout 5
+  fi
+  serial_cli exec --dev "${dev}" --baud "${baud}" --cmd "${boot_cmd}" --wait 'login:' --timeout 45
+  echo ""
+  echo "[OK] RAM boot reached Linux login prompt."
 }
 
 assert_image_size() {
@@ -149,6 +240,7 @@ cmd_xfel() {
   local sub="${1:-help}"
   shift || true
   case "${sub}" in
+    enter)          cmd_xfel_enter "$@" ;;
     ram)            cmd_xfel_ram "$@" ;;
     flash)          cmd_xfel_flash "$@" ;;
     help|-h|--help) usage_xfel ;;
