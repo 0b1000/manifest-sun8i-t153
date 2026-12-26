@@ -75,33 +75,34 @@ run_priv_cmd() {
   fi
 }
 
-deploy_nfs_from_stdin() {
-  local dir="$1" use_sudo="$2"
-  local tmp="${dir}.tmp.$$"
-  local old="${dir}.old.$$"
-  cleanup_nfs_tmp() {
-    run_priv_cmd "${use_sudo}" rm -rf -- "${tmp}" >/dev/null 2>&1 || true
-  }
-  trap cleanup_nfs_tmp EXIT
-  run_priv_cmd "${use_sudo}" mkdir -p -- "$(dirname -- "${dir}")"
-  run_priv_cmd "${use_sudo}" rm -rf -- "${tmp}"
-  run_priv_cmd "${use_sudo}" mkdir -m 0755 -- "${tmp}"
-  gzip -dc | run_priv_cmd "${use_sudo}" cpio -D "${tmp}" -idmu --quiet
-  if [[ -z "$(run_priv_cmd "${use_sudo}" find "${tmp}" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
-    echo "ERROR: extracted rootfs in ${tmp} is empty" >&2
+nfs_extract_script() {
+  # Single source of truth executed locally or over ssh (reads gzipped cpio from stdin).
+  cat <<'EOF'
+set -euo pipefail
+dir="$1"
+use_sudo="$2"
+run_priv() { if [[ "${use_sudo}" == "1" ]]; then sudo -n "$@"; else "$@"; fi; }
+tmp="${dir}.tmp.$$"
+old="${dir}.old.$$"
+cleanup() { run_priv rm -rf -- "${tmp}" >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+run_priv mkdir -p -- "$(dirname -- "${dir}")"
+run_priv rm -rf -- "${tmp}"
+run_priv mkdir -m 0755 -- "${tmp}"
+gzip -dc | run_priv cpio -D "${tmp}" -idmu --quiet
+test -n "$(run_priv find "${tmp}" -mindepth 1 -maxdepth 1 -print -quit)"
+if run_priv test -e "${dir}"; then
+  run_priv mv -- "${dir}" "${old}"
+  if ! run_priv mv -- "${tmp}" "${dir}"; then
+    run_priv mv -- "${old}" "${dir}" || true
     exit 1
   fi
-  if run_priv_cmd "${use_sudo}" test -e "${dir}"; then
-    run_priv_cmd "${use_sudo}" mv -- "${dir}" "${old}"
-    if ! run_priv_cmd "${use_sudo}" mv -- "${tmp}" "${dir}"; then
-      run_priv_cmd "${use_sudo}" mv -- "${old}" "${dir}" || true
-      exit 1
-    fi
-    run_priv_cmd "${use_sudo}" rm -rf -- "${old}"
-  else
-    run_priv_cmd "${use_sudo}" mv -- "${tmp}" "${dir}"
-  fi
-  trap - EXIT
+  run_priv rm -rf -- "${old}"
+else
+  run_priv mv -- "${tmp}" "${dir}"
+fi
+trap - EXIT
+EOF
 }
 
 cmd_net_deploy() {
@@ -165,15 +166,16 @@ EOF
       [[ "${confirm}" == "YES" ]] || die "Aborted."
     fi
 
+    local extract_script
+    extract_script="$(nfs_extract_script)"
     if [[ -n "${NET_SSH_HOST}" ]]; then
-      local q_dir remote_script
+      local q_dir
       q_dir="'${NET_NFS_DIR}'"
-      # Pass dynamic values via positional args so no variable is interpolated into remote_script.
+      # Pass dynamic values via positional args so no variable is interpolated into extract_script.
       # Single-quoted script has no embedded single quotes, so it works under sh/dash/bash.
-      remote_script='set -euo pipefail; dir="$1"; use_sudo="$2"; run_priv() { if [[ "${use_sudo}" == "1" ]]; then sudo -n "$@"; else "$@"; fi; }; tmp="${dir}.tmp.$$"; old="${dir}.old.$$"; cleanup() { run_priv rm -rf -- "${tmp}" >/dev/null 2>&1 || true; }; trap cleanup EXIT; run_priv mkdir -p -- "$(dirname -- "${dir}")"; run_priv rm -rf -- "${tmp}"; run_priv mkdir -m 0755 -- "${tmp}"; gzip -dc | run_priv cpio -D "${tmp}" -idmu --quiet; test -n "$(run_priv find "${tmp}" -mindepth 1 -maxdepth 1 -print -quit)"; if run_priv test -e "${dir}"; then run_priv mv -- "${dir}" "${old}"; if ! run_priv mv -- "${tmp}" "${dir}"; then run_priv mv -- "${old}" "${dir}" || true; exit 1; fi; run_priv rm -rf -- "${old}"; else run_priv mv -- "${tmp}" "${dir}"; fi; trap - EXIT'
-      ssh "${NET_SSH_HOST}" "bash -c '${remote_script}' _ ${q_dir} '${NET_USE_SUDO}'" < "${cpio_gz}"
+      ssh "${NET_SSH_HOST}" "bash -c '${extract_script}' _ ${q_dir} '${NET_USE_SUDO}'" < "${cpio_gz}"
     else
-      (deploy_nfs_from_stdin "${NET_NFS_DIR}" "${NET_USE_SUDO}") < "${cpio_gz}"
+      bash -c "${extract_script}" _ "${NET_NFS_DIR}" "${NET_USE_SUDO}" < "${cpio_gz}"
     fi
     echo "OK: NFS rootfs deployed."
   fi
@@ -208,10 +210,7 @@ net_goto_uboot() {
     linux)
       echo "[net] Detected Linux shell; sending 'reboot' to enter U-Boot..." >&2
       serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd=reboot" --no-wait >/dev/null
-      serial_wait_capture "${dev}" "${baud}" 25 'Hit any key to stop autoboot' '=> '
-      if [[ "${SERIAL_CAPTURED}" == *"Hit any key to stop autoboot"* ]]; then
-        serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd= " '--wait==> ' --timeout 5 >/dev/null
-      fi
+      serial_wait_uboot "${dev}" "${baud}" 25
       return 0
       ;;
     login)
@@ -236,7 +235,7 @@ cmd_net_boot() {
   [[ -n "${NET_SERVER_IP:-}" ]] || die "NET_SERVER_IP is required for 'net boot'. Configure it in manifest/.env.local."
   [[ -n "${NET_NFS_DIR:-}" ]] || die "NET_NFS_DIR is required for 'net boot'. Configure it in manifest/.env.local."
 
-  local dev cmds step_file rc line
+  local dev cmds line
   dev="$(resolve_serial_dev uart0)"
   cmds="$(net_boot_cmds "${NET_SERVER_IP}" "${NET_NFS_DIR}")"
 
@@ -251,22 +250,14 @@ cmd_net_boot() {
       echo "[OK] Net boot reached Linux login prompt."
       return 0
     fi
-    step_file="$(mktemp)"
-    rc=0
-    serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd=${line}" '--wait==> ' --timeout 30 \
-      > "${step_file}" || rc=$?
-    cat "${step_file}"
-    if (( rc != 0 )); then
-      rm -f "${step_file}"
+    if ! serial_capture exec --dev "${dev}" --baud "${baud}" "--cmd=${line}" '--wait==> ' --timeout 30; then
       die "U-Boot command timed out: ${line}"
     fi
     if [[ "${line}" == dhcp* || "${line}" == tftp* ]]; then
-      if grep -qiE 'TFTP error|Retry count exceeded|File not found|Abort|No ethernet found' "${step_file}"; then
-        rm -f "${step_file}"
+      if grep -qiE 'TFTP error|Retry count exceeded|File not found|Abort|No ethernet found' <<<"${SERIAL_CAPTURED}"; then
         die "U-Boot network command failed: ${line}"
       fi
     fi
-    rm -f "${step_file}"
   done <<< "${cmds}"
 }
 

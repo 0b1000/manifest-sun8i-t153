@@ -69,96 +69,87 @@ resolve_zephyr_default() {
   echo "${target}"
 }
 
-build_zephyr_target() {
+resolve_zephyr_spec() {
   local target="$1"
-
+  Z_EXTRA=()
+  Z_STRIP=0
   case "${target}" in
     hello)
-      build_zephyr_one hello "${ZEPHYR_DIR}/samples/hello_world" "${OUT_DIR}/zephyr-atk-hello"
+      Z_NAME="hello"
+      Z_SRC="${ZEPHYR_DIR}/samples/hello_world"
+      Z_BDIR="${OUT_DIR}/zephyr-atk-hello"
       ;;
     rpmsg)
-      build_zephyr_fw \
-        "${ZEPHYR_DIR}/samples/boards/alientek/atk_dlt153s_nand/rpmsg_echo" \
-        "${OUT_DIR}/zephyr-atk-rpmsg-echo" \
-        rpmsg_echo
+      Z_NAME="rpmsg_echo"
+      Z_SRC="${ZEPHYR_DIR}/samples/boards/alientek/atk_dlt153s_nand/rpmsg_echo"
+      Z_BDIR="${OUT_DIR}/zephyr-atk-rpmsg-echo"
+      Z_STRIP=1
       ;;
     expansion)
       prepare_expansion_files
-      build_zephyr_one expansion-all-drivers "${ZEPHYR_DIR}/samples/hello_world" \
-        "${OUT_DIR}/zephyr-atk-expansion" \
-        -DEXTRA_CONF_FILE="${OUT_DIR}/expansion.conf" \
-        -DDTC_OVERLAY_FILE="${OUT_DIR}/expansion.overlay"
-      ;;
-    all)
-      build_zephyr_target hello
-      build_zephyr_target rpmsg
-      build_zephyr_target expansion
+      Z_NAME="expansion-all-drivers"
+      Z_SRC="${ZEPHYR_DIR}/samples/hello_world"
+      Z_BDIR="${OUT_DIR}/zephyr-atk-expansion"
+      Z_EXTRA=(-DEXTRA_CONF_FILE="${OUT_DIR}/expansion.conf" -DDTC_OVERLAY_FILE="${OUT_DIR}/expansion.overlay")
       ;;
     *)
-      if [[ -d "${target}" ]]; then
-        local abs_src app_name
-        abs_src="$(readlink -f -- "${target}")"
-        app_name="$(basename -- "${abs_src}")"
-        build_zephyr_fw "${abs_src}" "${OUT_DIR}/zephyr-atk-app-${app_name}" "${app_name}"
-      else
+      [[ -d "${target}" ]] || \
         die "Unknown zephyr target '${target}' (expected: rpmsg, hello, expansion, all, or an app directory)"
-      fi
+      Z_SRC="$(readlink -f -- "${target}")"
+      [[ -f "${Z_SRC}/CMakeLists.txt" ]] || die "Missing CMakeLists.txt in Zephyr app directory: ${Z_SRC}"
+      Z_NAME="$(basename -- "${Z_SRC}")"
+      Z_BDIR="${OUT_DIR}/zephyr-atk-app-${Z_NAME}"
+      Z_STRIP=1
       ;;
   esac
+}
+
+build_zephyr_target() {
+  local target="$1"
+  if [[ "${target}" == "all" ]]; then
+    build_zephyr_target hello
+    build_zephyr_target rpmsg
+    build_zephyr_target expansion
+    return 0
+  fi
+  local Z_NAME Z_SRC Z_BDIR Z_STRIP
+  local -a Z_EXTRA=()
+  resolve_zephyr_spec "${target}"
+  if (( Z_STRIP )); then
+    build_zephyr_fw "${Z_SRC}" "${Z_BDIR}" "${Z_NAME}"
+  else
+    build_zephyr_one "${Z_NAME}" "${Z_SRC}" "${Z_BDIR}" ${Z_EXTRA[@]+"${Z_EXTRA[@]}"}
+  fi
 }
 
 zephyr_build() {
   local target
   target="$(resolve_zephyr_default "${1:-}")"
-  case "${target}" in
-    rpmsg|hello|expansion|all) ;;
-    *)
-      [[ -d "${target}" ]] || \
-        die "Unknown zephyr target '${target}' (expected: rpmsg, hello, expansion, all, or an app directory)"
-      ;;
-  esac
+  if [[ "${target}" != "all" ]]; then
+    case "${target}" in
+      rpmsg|hello|expansion) ;;
+      *)
+        [[ -d "${target}" ]] || \
+          die "Unknown zephyr target '${target}' (expected: rpmsg, hello, expansion, all, or an app directory)"
+        ;;
+    esac
+  fi
   setup_zephyr_env
   build_zephyr_target "${target}"
 }
 
 zephyr_menuconfig() {
-  local target name src bdir extra=()
+  local target Z_NAME Z_SRC Z_BDIR Z_STRIP
+  local -a Z_EXTRA=()
   target="$(resolve_zephyr_default "${1:-}")"
-  case "${target}" in
-    hello)
-      name="hello"
-      src="${ZEPHYR_DIR}/samples/hello_world"
-      bdir="${OUT_DIR}/zephyr-atk-hello"
-      ;;
-    rpmsg)
-      name="rpmsg_echo"
-      src="${ZEPHYR_DIR}/samples/boards/alientek/atk_dlt153s_nand/rpmsg_echo"
-      bdir="${OUT_DIR}/zephyr-atk-rpmsg-echo"
-      ;;
-    expansion)
-      prepare_expansion_files
-      name="expansion-all-drivers"
-      src="${ZEPHYR_DIR}/samples/hello_world"
-      bdir="${OUT_DIR}/zephyr-atk-expansion"
-      extra=(-DEXTRA_CONF_FILE="${OUT_DIR}/expansion.conf" -DDTC_OVERLAY_FILE="${OUT_DIR}/expansion.overlay")
-      ;;
-    all)
-      die "Cannot run menuconfig for 'all' (expected: rpmsg, hello, expansion, or an app directory)"
-      ;;
-    *)
-      [[ -d "${target}" ]] || \
-        die "Unknown zephyr target '${target}' (expected: rpmsg, hello, expansion, or an app directory)"
-      src="$(readlink -f -- "${target}")"
-      [[ -f "${src}/CMakeLists.txt" ]] || die "Missing CMakeLists.txt in Zephyr app directory: ${src}"
-      name="$(basename -- "${src}")"
-      bdir="${OUT_DIR}/zephyr-atk-app-${name}"
-      ;;
-  esac
+  [[ "${target}" != "all" ]] || \
+    die "Cannot run menuconfig for 'all' (expected: rpmsg, hello, expansion, or an app directory)"
+  resolve_zephyr_spec "${target}"
   setup_zephyr_env
-  if [[ ! -f "${bdir}/build.ninja" ]]; then
-    configure_zephyr_one "${name}" "${src}" "${bdir}" ${extra[@]+"${extra[@]}"}
+  if [[ ! -f "${Z_BDIR}/build.ninja" ]]; then
+    configure_zephyr_one "${Z_NAME}" "${Z_SRC}" "${Z_BDIR}" ${Z_EXTRA[@]+"${Z_EXTRA[@]}"}
   fi
-  cmake --build "${bdir}" --target menuconfig
+  cmake --build "${Z_BDIR}" --target menuconfig
 }
 
 zephyr_clean() {

@@ -124,10 +124,7 @@ cmd_xfel_ram() {
 
   # Addresses match net-boot and avoid 0x42100000..0x42400000 (E907 reserved memory).
   boot_cmd="$(xfel_ram_bootcmd)"
-  serial_wait_capture "${dev}" "${baud}" 15 '=> ' 'Hit any key to stop autoboot'
-  if [[ "${SERIAL_CAPTURED}" == *"Hit any key to stop autoboot"* ]]; then
-    serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd= " '--wait==> ' --timeout 5
-  fi
+  serial_wait_uboot "${dev}" "${baud}" 15
   serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd=${boot_cmd}" '--wait=login:' --timeout 45
   echo ""
   echo "[OK] RAM boot reached Linux login prompt."

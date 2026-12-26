@@ -24,21 +24,26 @@ serial_cli() {
   python3 "${SCRIPT_DIR}/scripts/serial_cli.py" "$@"
 }
 
-# Wait for any pattern while streaming output to stdout; stores captured text in SERIAL_CAPTURED.
-serial_wait_capture() {
-  local dev="$1" baud="$2" timeout="$3"
-  shift 3
+# Run serial_cli while streaming stdout and storing captured text in SERIAL_CAPTURED.
+serial_capture() {
   local tmp rc=0
-  local -a args=(wait --dev "${dev}" --baud "${baud}" --timeout "${timeout}")
-  local p
-  for p in "$@"; do args+=("--pattern=${p}"); done
   tmp="$(mktemp)"
-  serial_cli "${args[@]}" > "${tmp}" || rc=$?
+  serial_cli "$@" > "${tmp}" || rc=$?
   cat "${tmp}"
   # shellcheck disable=SC2034
   SERIAL_CAPTURED="$(<"${tmp}")"
   rm -f "${tmp}"
   return "${rc}"
+}
+
+# Wait until U-Boot reaches '=> ' (intercepting 'Hit any key to stop autoboot' if seen).
+serial_wait_uboot() {
+  local dev="$1" baud="$2" timeout="$3"
+  serial_capture wait --dev "${dev}" --baud "${baud}" --timeout "${timeout}" \
+    '--pattern==> ' '--pattern=Hit any key to stop autoboot'
+  if [[ "${SERIAL_CAPTURED}" == *"Hit any key to stop autoboot"* ]]; then
+    serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd= " '--wait==> ' --timeout 5 >/dev/null
+  fi
 }
 
 # Probe active UART0 prompt; intercepts autoboot if needed and sets SERIAL_PROMPT.
