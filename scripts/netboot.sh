@@ -179,24 +179,113 @@ EOF
   fi
 }
 
-cmd_net_boot() {
-  local server_ip="${NET_SERVER_IP:-<SERVER_IP>}"
-  local nfs_dir="${NET_NFS_DIR:-<NFS_DIR>}"
+net_boot_cmds() {
+  local server_ip="${1:-<SERVER_IP>}"
+  local nfs_dir="${2:-<NFS_DIR>}"
   local prefix="${NET_TFTP_PREFIX}"
   while [[ "${prefix}" == */ ]]; do
     prefix="${prefix%/}"
   done
   prefix="${prefix:+${prefix}/}"
   cat <<EOF
-At the U-Boot prompt (uses kernel_addr_r=0x46000000, fdt_addr_r=0x43000000):
-  setenv autoload no
-  dhcp
-  setenv serverip ${server_ip}
-  tftp \${kernel_addr_r} ${prefix}zImage
-  tftp \${fdt_addr_r} ${prefix}sun8i-t153-atk-dlt153s-nand.dtb
-  setenv bootargs "console=ttyS0,115200 root=/dev/nfs rw nfsroot=${server_ip}:${nfs_dir},nfsvers=3,tcp ip=dhcp"
-  bootz \${kernel_addr_r} - \${fdt_addr_r}
+setenv autoload no
+dhcp
+setenv serverip ${server_ip}
+tftp \${kernel_addr_r} ${prefix}zImage
+tftp \${fdt_addr_r} ${prefix}sun8i-t153-atk-dlt153s-nand.dtb
+setenv bootargs "console=ttyS0,115200 root=/dev/nfs rw nfsroot=${server_ip}:${nfs_dir},nfsvers=3,tcp ip=dhcp"
+bootz \${kernel_addr_r} - \${fdt_addr_r}
 EOF
+}
+
+net_goto_uboot() {
+  local dev="$1" baud="$2"
+  local probe hit_file wait_rc=0 hit
+  probe="$(serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd=" \
+    '--wait==> ' '--wait=# ' '--wait=$ ' '--wait=login:' \
+    '--wait=Hit any key to stop autoboot' --timeout 4 || true)"
+
+  if [[ "${probe}" == *"Hit any key to stop autoboot"* ]]; then
+    serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd= " '--wait==> ' --timeout 5 >/dev/null
+    return 0
+  fi
+
+  case "${probe}" in
+    *"=> "*)
+      return 0
+      ;;
+    *"# "*|*"$ "*)
+      echo "[net] Detected Linux shell; sending 'reboot' to enter U-Boot..." >&2
+      serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd=reboot" --no-wait >/dev/null
+      hit_file="$(mktemp)"
+      serial_cli wait --dev "${dev}" --baud "${baud}" \
+        '--pattern=Hit any key to stop autoboot' '--pattern==> ' --timeout 25 \
+        > "${hit_file}" || wait_rc=$?
+      cat "${hit_file}"
+      hit="$(<"${hit_file}")"
+      rm -f "${hit_file}"
+      if (( wait_rc != 0 )); then
+        return "${wait_rc}"
+      fi
+      if [[ "${hit}" == *"Hit any key to stop autoboot"* ]]; then
+        serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd= " '--wait==> ' --timeout 5 >/dev/null
+      fi
+      return 0
+      ;;
+    *"login:"*)
+      die "Board is at login prompt; log in or reset to U-Boot first."
+      ;;
+    *)
+      die "Could not detect U-Boot or Linux prompt on ${dev}."
+      ;;
+  esac
+}
+
+cmd_net_boot() {
+  local baud="115200"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --baud) baud="${2:?missing value for --baud}"; shift 2 ;;
+      *)      die "Unknown option '$1' for net boot (expected: --baud <rate>)" ;;
+    esac
+  done
+  validate_baud "${baud}"
+
+  [[ -n "${NET_SERVER_IP:-}" ]] || die "NET_SERVER_IP is required for 'net boot'. Configure it in manifest/.env.local."
+  [[ -n "${NET_NFS_DIR:-}" ]] || die "NET_NFS_DIR is required for 'net boot'. Configure it in manifest/.env.local."
+
+  local dev cmds step_file rc line
+  dev="$(resolve_serial_dev uart0)"
+  cmds="$(net_boot_cmds "${NET_SERVER_IP}" "${NET_NFS_DIR}")"
+
+  net_goto_uboot "${dev}" "${baud}"
+
+  while IFS= read -r line; do
+    [[ -n "${line}" ]] || continue
+    if [[ "${line}" == bootz* ]]; then
+      echo "[net] Booting via ${line}..." >&2
+      serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd=${line}" '--wait=login:' --timeout 45
+      echo ""
+      echo "[OK] Net boot reached Linux login prompt."
+      return 0
+    fi
+    step_file="$(mktemp)"
+    rc=0
+    serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd=${line}" '--wait==> ' --timeout 30 \
+      > "${step_file}" || rc=$?
+    cat "${step_file}"
+    if (( rc != 0 )); then
+      rm -f "${step_file}"
+      die "U-Boot command timed out: ${line}"
+    fi
+    if [[ "${line}" == dhcp* || "${line}" == tftp* ]]; then
+      if grep -qiE 'TFTP error|Retry count exceeded|File not found|Abort|No ethernet found' "${step_file}"; then
+        rm -f "${step_file}"
+        die "U-Boot network command failed: ${line}"
+      fi
+    fi
+    rm -f "${step_file}"
+  done <<< "${cmds}"
 }
 
 cmd_net() {

@@ -186,7 +186,7 @@ usage_net() {
 Usage: ./build.sh net <action> [args...]
 
   deploy [all|tftp|nfs]     Deploy TFTP/NFS assets via manifest/.env.local (default: all)
-  boot                      Print U-Boot commands for DHCP + TFTP + NFSv3 root boot
+  boot [--baud R]           Execute DHCP + TFTP + NFSv3 boot over UART0
 EOF
 }
 
@@ -234,7 +234,7 @@ Components:
 Workspace & Devices:
   repo      status | check | sync-patches
   xfel      enter [baud] | ram [--boot] [--baud R] | flash [all|spl|uboot|env|kernel|ubi]
-  net       deploy [all|tftp|nfs] | boot
+  net       deploy [all|tftp|nfs] | boot [--baud R]
   serial    uart0 [baud] | uart2 [baud] | wait <dev> <pat> | exec <dev> <cmd>
   doctor                    Read-only, privacy-safe environment readiness check
 

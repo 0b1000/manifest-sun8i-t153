@@ -44,7 +44,7 @@ After syncing the workspace (and completing [`docs/setup.md`](docs/setup.md)), y
 ./build.sh xfel ram                 # Safe DDR4 RAM-only load via xfel (add --boot for auto bootz)
 ./build.sh xfel flash kernel        # Flash single partition (all|spl|uboot|env|kernel|ubi)
 ./build.sh net deploy tftp          # Deploy TFTP/NFS assets (all|tftp|nfs)
-./build.sh net boot                 # Print U-Boot DHCP+TFTP+NFSv3 commands
+./build.sh net boot                 # Execute DHCP+TFTP+NFSv3 boot over UART0
 ./build.sh serial uart0             # Open pyserial UART0 console (or 'uart2')
 ./build.sh serial exec uart0 "uname -a"  # Non-interactive command (also: 'wait <dev> <pat>')
 ./build.sh doctor                   # Read-only, privacy-safe environment readiness check

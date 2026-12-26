@@ -99,7 +99,7 @@ Requires an existing TFTP server and NFSv3 export (`rw,sync,no_subtree_check,no_
 ```bash
 cp manifest/.env.local.example manifest/.env.local   # edit NET_*
 ./build.sh net deploy all                            # or tftp | nfs
-./build.sh net boot                                  # print U-Boot commands
+./build.sh net boot                                  # execute DHCP + TFTP + NFSv3 boot over UART0
 ```
 
 See [`../MAINLINE_UPSTREAM_PROGRESS.md`](../MAINLINE_UPSTREAM_PROGRESS.md) for current bring-up status and hardware notes.
