@@ -102,6 +102,8 @@ source "${SCRIPT_DIR}/scripts/xfel.sh"
 source "${SCRIPT_DIR}/scripts/netboot.sh"
 # shellcheck source=scripts/serial.sh
 source "${SCRIPT_DIR}/scripts/serial.sh"
+# shellcheck source=scripts/doctor.sh
+source "${SCRIPT_DIR}/scripts/doctor.sh"
 
 usage_kernel() {
   cat <<EOF
@@ -234,6 +236,7 @@ Workspace & Devices:
   xfel      enter [baud] | ram [--boot] [--baud R] | flash [all|spl|uboot|env|kernel|ubi]
   net       deploy [all|tftp|nfs] | boot
   serial    uart0 [baud] | uart2 [baud] | wait <dev> <pat> | exec <dev> <cmd>
+  doctor                    Read-only, privacy-safe environment readiness check
 
 Shortcuts:
   all                       Build zephyr (ZEPHYR_APP_SRC or rpmsg) and buildroot (local)
@@ -275,6 +278,7 @@ main() {
     xfel)            cmd_xfel "$@" ;;
     net)             cmd_net "$@" ;;
     serial)          cmd_serial "$@" ;;
+    doctor)          cmd_doctor "$@" ;;
     all)             cmd_all "$@" ;;
     clean)           cmd_clean_all "$@" ;;
     help|-h|--help)  usage "$@" ;;

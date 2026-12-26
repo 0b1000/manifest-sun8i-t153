@@ -10,6 +10,7 @@ Always operate on this workspace through `./build.sh` instead of ad-hoc `make`, 
 - **Serial (CI / AI)**: `./build.sh serial wait <uart0|uart2> <pat>` | `./build.sh serial exec <uart0|uart2> <cmd>`
 - **Serial (Human)**: `./build.sh serial uart0 [baud]` | `./build.sh serial uart2 [baud]`
 - **Network Boot**: `./build.sh net {deploy,boot}`
+- **Environment Check**: `./build.sh doctor` (read-only, privacy-safe readiness check)
 
 Use `xfel ram --boot` for safe RAM-only verification before touching SPI-NAND. `./build.sh` loads `manifest/.env.local` automatically.
 
