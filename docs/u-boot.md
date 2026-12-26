@@ -3,7 +3,7 @@
 Mainline U-Boot port for **Allwinner T153 (`sun8i-t153`) / Alientek ATK-DLT153S-NAND** using an **all-open-source** boot chain: open-source SPL (DDR4 init + SPI-NAND) + built-in **ARMv7 PSCI v1.0** (SRAM_C `0x44000`, zero OP-TEE blob) + U-Boot Proper. See [Workspace Layout](../README.md#workspace-layout) and `default.xml` for the current version, directory, branch, and base tag.
 
 - **Repository**: `0b1000/u-boot-sun8i-t153`
-- **Upstream remote (optional for rebase)**: `https://source.denx.de/u-boot/u-boot.git`
+- **Upstream remote (optional for rebase)**: `https://github.com/u-boot/u-boot.git`
 - **Defconfig & fragment**: `sun8i-t153-atk-dlt153s-nand_defconfig` + `<br2-ext>/board/alientek/atk-dlt153s-nand/uboot.fragment`
 
 ## 1. Host Prerequisites

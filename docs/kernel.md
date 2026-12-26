@@ -3,7 +3,7 @@
 Mainline Linux port for the **Allwinner T153 (`sun8i-t153`) / Alientek ATK-DLT153S-NAND** board. See [Workspace Layout](../README.md#workspace-layout) and `default.xml` for the current version, directory, branch, and base tag.
 
 - **Repository**: `0b1000/linux-sun8i-t153`
-- **Upstream remote (optional for rebase)**: `https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git`
+- **Upstream remote (optional for rebase)**: `https://github.com/gregkh/linux.git`
 - **Defconfig & fragment**: `sunxi_defconfig` + `<br2-ext>/board/alientek/atk-dlt153s-nand/linux.fragment`
 - **Board DTS**: `arch/arm/boot/dts/allwinner/sun8i-t153-atk-dlt153s-nand.dts`
 - **Optional overlays**:

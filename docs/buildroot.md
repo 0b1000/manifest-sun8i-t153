@@ -2,7 +2,7 @@
 
 Upstream Buildroot with the `br2-sun8i-t153` external tree, producing SPI-NAND UBI/UBIFS, initramfs, and SD card images for the **Alientek ATK-DLT153S-NAND (`sun8i-t153`)**. See [Workspace Layout](../README.md#workspace-layout) and `default.xml` for current versions, directories, and tags.
 
-- **Upstream Buildroot**: `buildroot.org/buildroot` (unmodified)
+- **Upstream Buildroot**: [`buildroot/buildroot`](https://github.com/buildroot/buildroot) (unmodified)
 - **External tree**: `0b1000/br2-sun8i-t153` (branch `main`)
 - **Defconfig**: `alientek_atk_dlt153s_nand_defconfig`
 - **SPI-NAND target**: `GD5F4GM8UEYIG` (512 MiB, PEB 128 KiB, Page 2048B, LEB 126976B)

@@ -47,7 +47,7 @@ After syncing the workspace (and completing [`docs/setup.md`](docs/setup.md)), y
 ./build.sh net boot                 # Execute DHCP+TFTP+NFSv3 boot over UART0
 ./build.sh serial uart0             # Open pyserial UART0 console (or 'uart2')
 ./build.sh serial exec uart0 "uname -a"  # Non-interactive command (also: 'wait <dev> <pat>')
-./build.sh doctor                   # Read-only, privacy-safe environment readiness check
+./build.sh doctor                   # Read-only environment readiness check
 ./build.sh all                      # Shortcut: buildroot build local && zephyr build rpmsg
 ./build.sh clean                    # Shortcut: clean kernel/uboot/buildroot/zephyr outputs
 ```
@@ -89,23 +89,39 @@ repo forall -g dev -p -c 'git push github "HEAD:$REPO_RREV"'
 Optional upstream remotes for rebasing:
 
 ```bash
-git -C <linux-dir> remote add upstream https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
-git -C <u-boot-dir> remote add upstream https://source.denx.de/u-boot/u-boot.git
+git -C <linux-dir> remote add upstream https://github.com/gregkh/linux.git
+git -C <u-boot-dir> remote add upstream https://github.com/u-boot/u-boot.git
 git -C <armbian-build-dir> remote add upstream https://github.com/armbian/build.git
+git -C <zephyr-dir> remote add upstream https://github.com/zephyrproject-rtos/zephyr.git
 ```
 
 ## Workspace Layout
 
-| Path | Repository | Branch / Tag | Group |
+### Maintained Repositories (`default,dev`)
+
+| Path | Repository | Branch | Upstream Base |
 | :--- | :--- | :--- | :--- |
-| `manifest/` | `0b1000/manifest-sun8i-t153` | `main` (symlinks `README.md`, `docs/`, & helper into root) | `default,dev` |
-| `linux-7.3/` | `0b1000/linux-sun8i-t153` | `sun8i-t153/7.3` | `default,dev` |
-| `u-boot-2026.10/` | `0b1000/u-boot-sun8i-t153` | `sun8i-t153/2026.10` | `default,dev` |
-| `br2-sun8i-t153-2025.02/` | `0b1000/br2-sun8i-t153` | `main` | `default,dev` |
-| `armbian-build-26.5/` | `0b1000/armbian-build-sun8i-t153` | `sun8i-t153/26.5` | `default,dev` |
-| `buildroot-2025.02/` | `buildroot.org/buildroot` (upstream) | `refs/tags/2025.02.20` | `default,upstream` |
-| `zephyr-4.5/` | `0b1000/zephyr-sun8i-t153` | `sun8i-t153/4.5` (base `v4.5.1`) | `default,dev` |
-| `zephyr-modules/` | `zephyrproject-rtos/{open-amp,libmetal}` (upstream) | `west.yml` SHAs | `default,upstream` |
+| `manifest/` | [`0b1000/manifest-sun8i-t153`](https://github.com/0b1000/manifest-sun8i-t153) | [`main`](https://github.com/0b1000/manifest-sun8i-t153/tree/main) | — |
+| `linux-7.3/` | [`0b1000/linux-sun8i-t153`](https://github.com/0b1000/linux-sun8i-t153) | [`sun8i-t153/7.3`](https://github.com/0b1000/linux-sun8i-t153/tree/sun8i-t153/7.3) | [`v7.3.10`](https://github.com/gregkh/linux/tree/v7.3.10) |
+| `u-boot-2026.10/` | [`0b1000/u-boot-sun8i-t153`](https://github.com/0b1000/u-boot-sun8i-t153) | [`sun8i-t153/2026.10`](https://github.com/0b1000/u-boot-sun8i-t153/tree/sun8i-t153/2026.10) | [`v2026.10`](https://github.com/u-boot/u-boot/tree/v2026.10) |
+| `br2-sun8i-t153-2025.02/` | [`0b1000/br2-sun8i-t153`](https://github.com/0b1000/br2-sun8i-t153) | [`main`](https://github.com/0b1000/br2-sun8i-t153/tree/main) | — |
+| `armbian-build-26.5/` | [`0b1000/armbian-build-sun8i-t153`](https://github.com/0b1000/armbian-build-sun8i-t153) | [`sun8i-t153/26.5`](https://github.com/0b1000/armbian-build-sun8i-t153/tree/sun8i-t153/26.5) | [`v26.5.1`](https://github.com/armbian/build/tree/v26.5.1) |
+| `zephyr-4.5/` | [`0b1000/zephyr-sun8i-t153`](https://github.com/0b1000/zephyr-sun8i-t153) | [`sun8i-t153/4.5`](https://github.com/0b1000/zephyr-sun8i-t153/tree/sun8i-t153/4.5) | [`v4.5.1`](https://github.com/zephyrproject-rtos/zephyr/tree/v4.5.1) |
+
+### Upstream Frameworks (`default,upstream`, read-only)
+
+| Path | Repository | Tag |
+| :--- | :--- | :--- |
+| `buildroot-2025.02/` | [`buildroot/buildroot`](https://github.com/buildroot/buildroot) | [`2025.02.20`](https://github.com/buildroot/buildroot/tree/2025.02.20) |
+
+### Pinned Dependencies (`default,upstream`, read-only)
+
+Pinned to `zephyr-4.5/west.yml` SHAs for Zephyr `v4.5.1`.
+
+| Path | Repository | SHA |
+| :--- | :--- | :--- |
+| `zephyr-modules/modules/lib/open-amp/` | [`zephyrproject-rtos/open-amp`](https://github.com/zephyrproject-rtos/open-amp) | [`01032a8a`](https://github.com/zephyrproject-rtos/open-amp/tree/01032a8a7bdfdd541686f5dfa3671e602b9fcbff) |
+| `zephyr-modules/modules/hal/libmetal/` | [`zephyrproject-rtos/libmetal`](https://github.com/zephyrproject-rtos/libmetal) | [`77237e97`](https://github.com/zephyrproject-rtos/libmetal/tree/77237e9748212796a8f93a33689ce935fb9c81c2) |
 
 ## Serial Consoles
 
