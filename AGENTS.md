@@ -20,6 +20,7 @@ Use `xfel ram` for safe RAM-only verification before touching SPI-NAND. `./build
 - Never read or echo `manifest/.env.local`. If `./build.sh doctor` reports a missing but reliably verifiable setting (e.g., `UART0_DEV`/`UART2_DEV` via `/dev/serial/by-id/`), update `manifest/.env.local` in place (e.g., `sed`) only after user confirmation.
 - Never run `git push`, `--force-with-lease`, or core-repo `git rebase --autosquash` without explicit user approval.
 - Downstream patch export (`./build.sh repo export`) must maintain **one single rolling commit** per integration repo (`br2-*`, `armbian-build-*`) via `git commit --fixup=<anchor>` + `autosquash`.
+- **Commit messages**: subject `<= 72` chars (`<scope>: <summary>`); for multi-change commits, use concise 1-line `- ` bullets (no awkward hard wraps; omit filler summaries). Hard-wrap at 75 chars only in `linux-*`/`u-boot-*` for `checkpatch.pl`.
 
 ## Workflows (Load On Demand)
 
