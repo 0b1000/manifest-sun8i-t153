@@ -240,6 +240,7 @@ cmd_net_boot() {
       return 0
     fi
     if ! serial_capture exec --dev "${dev}" --baud "${baud}" "--cmd=${line}" '--wait==> ' --timeout 30; then
+      printf '\003\n' | serial_cli exec --dev "${dev}" --baud "${baud}" --stdin '--wait==> ' --timeout 3 >/dev/null 2>&1 || true
       die "U-Boot command timed out: ${line}"
     fi
     if [[ "${line}" == dhcp* || "${line}" == tftp* ]]; then
