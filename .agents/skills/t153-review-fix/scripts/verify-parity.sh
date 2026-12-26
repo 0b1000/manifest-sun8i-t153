@@ -134,6 +134,24 @@ for pair in \
   fi
 done
 
+check_single_patch_commit() {
+  local dir="$1" range="$2" label="$3"
+  shift 3
+  local commits count
+  commits="$(git -C "${dir}" log --oneline "${range}" -- "$@")"
+  count="$(printf '%s\n' "${commits}" | grep -c . || true)"
+  if [[ "${count}" -eq 1 ]]; then
+    echo "OK     ${label} single patch-series commit (${commits})"
+  else
+    echo "FAIL:  ${label} has ${count} commit(s) touching exported patches (expected 1):"
+    printf '%s\n' "${commits}"
+    fail=1
+  fi
+}
+
+check_single_patch_commit "${A}" "${A_BASE}..HEAD" "armbian" "${ARMBIAN_LINUX_PATCHES}" "${ARMBIAN_UBOOT_PATCHES}"
+check_single_patch_commit "${B}" "HEAD" "br2" "${BR2_LINUX_PATCHES}" "${BR2_UBOOT_PATCHES}"
+
 echo "=== 3. Linux vs U-Boot DTS & dt-bindings Parity (dynamic from git diff) ==="
 checked=0
 while IFS= read -r lf; do
