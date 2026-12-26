@@ -102,7 +102,7 @@ git -C <zephyr-dir> remote add upstream https://github.com/zephyrproject-rtos/ze
 | Path | Repository | Branch | Upstream Base |
 | :--- | :--- | :--- | :--- |
 | `manifest/` | [`0b1000/manifest-sun8i-t153`](https://github.com/0b1000/manifest-sun8i-t153) | [`main`](https://github.com/0b1000/manifest-sun8i-t153/tree/main) | — |
-| `linux-7.3/` | [`0b1000/linux-sun8i-t153`](https://github.com/0b1000/linux-sun8i-t153) | [`sun8i-t153/7.3`](https://github.com/0b1000/linux-sun8i-t153/tree/sun8i-t153/7.3) | [`v7.3.10`](https://github.com/gregkh/linux/tree/v7.3.10) |
+| `linux-7.3/` | [`0b1000/linux-sun8i-t153`](https://github.com/0b1000/linux-sun8i-t153) | [`sun8i-t153/7.3`](https://github.com/0b1000/linux-sun8i-t153/tree/sun8i-t153/7.3) | [`v7.3.11`](https://github.com/gregkh/linux/tree/v7.3.11) |
 | `u-boot-2026.10/` | [`0b1000/u-boot-sun8i-t153`](https://github.com/0b1000/u-boot-sun8i-t153) | [`sun8i-t153/2026.10`](https://github.com/0b1000/u-boot-sun8i-t153/tree/sun8i-t153/2026.10) | [`v2026.10`](https://github.com/u-boot/u-boot/tree/v2026.10) |
 | `br2-sun8i-t153-2025.02/` | [`0b1000/br2-sun8i-t153`](https://github.com/0b1000/br2-sun8i-t153) | [`main`](https://github.com/0b1000/br2-sun8i-t153/tree/main) | — |
 | `armbian-build-26.11/` | [`0b1000/armbian-build-sun8i-t153`](https://github.com/0b1000/armbian-build-sun8i-t153) | [`sun8i-t153/26.11`](https://github.com/0b1000/armbian-build-sun8i-t153/tree/sun8i-t153/26.11) | [`v26.11.0-trunk.176`](https://github.com/armbian/build/tree/v26.11.0-trunk.176) |
