@@ -238,7 +238,7 @@ Workspace & Devices:
   xfel      enter [baud] | ram [--baud R] | flash [-y] [all|spl|uboot|env|kernel|ubi]
   net       deploy [-y] [all|tftp|nfs] | boot [--baud R]
   serial    uart0 [baud] | uart2 [baud] | wait <dev> <pat> | exec <dev> <cmd>
-  doctor                    Read-only, privacy-safe environment readiness check
+  doctor                    Read-only environment readiness check
 
 Shortcuts:
   all                       Build zephyr (ZEPHYR_APP_SRC or rpmsg) and buildroot (local)

@@ -126,13 +126,9 @@ zephyr_build() {
   local target
   target="$(resolve_zephyr_default "${1:-}")"
   if [[ "${target}" != "all" ]]; then
-    case "${target}" in
-      rpmsg|hello|expansion) ;;
-      *)
-        [[ -d "${target}" ]] || \
-          die "Unknown zephyr target '${target}' (expected: rpmsg, hello, expansion, all, or an app directory)"
-        ;;
-    esac
+    local Z_NAME Z_SRC Z_BDIR Z_STRIP
+    local -a Z_EXTRA=()
+    resolve_zephyr_spec "${target}"
   fi
   setup_zephyr_env
   build_zephyr_target "${target}"

@@ -10,14 +10,14 @@ Always operate on this workspace through `./build.sh` instead of ad-hoc `make`, 
 - **Serial (CI / AI)**: `./build.sh serial wait <uart0|uart2> <pat>` | `./build.sh serial exec <uart0|uart2> <cmd>`
 - **Serial (Human)**: `./build.sh serial uart0 [baud]` | `./build.sh serial uart2 [baud]`
 - **Network Boot**: `./build.sh net {deploy,boot}`
-- **Environment Check**: `./build.sh doctor` (read-only, privacy-safe readiness check)
+- **Environment Check**: `./build.sh doctor` (read-only environment readiness check)
 
 Use `xfel ram` for safe RAM-only verification before touching SPI-NAND. `./build.sh` loads `manifest/.env.local` automatically.
 
 ## Safety & Git Rules
 
 - Treat the vendor SDK (`ATK-DLT153S-SDK`) as a read-only hardware reference.
-- Never read or echo `manifest/.env.local`. If `./build.sh doctor` reports a missing but reliably verifiable setting (e.g., `UART0_DEV`/`UART2_DEV` via `/dev/serial/by-id/`), update `manifest/.env.local` in place (e.g., `sed`) only after user confirmation.
+- Never read or echo secrets in `manifest/.env.local` (e.g., `SERIAL_LOGIN_PASS`). If `./build.sh doctor` reports a missing but reliably verifiable setting (e.g., `UART0_DEV`/`UART2_DEV` via `/dev/serial/by-id/`), update `manifest/.env.local` in place (e.g., `sed`) only after user confirmation.
 - Never run `git push`, `--force-with-lease`, or core-repo `git rebase --autosquash` without explicit user approval.
 - Downstream patch export (`./build.sh repo export`) must maintain **one single rolling commit** per integration repo (`br2-*`, `armbian-build-*`) via `git commit --fixup=<anchor>` + `autosquash`.
 - **Commit messages**: subject `<= 72` chars (`<scope>: <summary>`); for multi-change commits, use concise 1-line `- ` bullets (no awkward hard wraps; omit filler summaries). Hard-wrap at 75 chars only in `linux-*`/`u-boot-*` for `checkpatch.pl`.

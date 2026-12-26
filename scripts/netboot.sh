@@ -40,29 +40,15 @@ resolve_net_kernel() {
 validate_tftp_dir() {
   local dir="$1"
   [[ -n "${dir}" ]] || die "NET_TFTP_DIR is required. See manifest/.env.local.example."
-  [[ "${dir}" == /* ]] || die "NET_TFTP_DIR must be an absolute path: ${dir}"
-  case "${dir}" in
-    *..*|*$'\n'*|*$'\r'*|*"'"*)
-      die "Refusing unsafe NET_TFTP_DIR '${dir}' (must not contain '..', newlines, or single quotes)."
-      ;;
-  esac
+  [[ "${dir}" == /* && "${dir}" != *"'"* ]] || \
+    die "NET_TFTP_DIR must be an absolute path without single quotes: ${dir}"
 }
 
 validate_nfs_dir() {
   local dir="$1"
   [[ -n "${dir}" ]] || die "NET_NFS_DIR is required. See manifest/.env.local.example."
-  [[ "${dir}" == /* ]] || die "NET_NFS_DIR must be an absolute path: ${dir}"
-  case "${dir}" in
-    /|/bin|/boot|/dev|/etc|/home|/lib|/opt|/proc|/root|/run|/sbin|/srv|/srv/rootfs|/srv/tftp|/sys|/tmp|/usr|/var|*/)
-      die "Refusing unsafe NET_NFS_DIR '${dir}' (use a dedicated leaf directory without trailing slash)."
-      ;;
-    *..*|*[[:space:]]*|*"'"*)
-      die "Refusing unsafe NET_NFS_DIR '${dir}' (must not contain '..', whitespace, or single quotes)."
-      ;;
-  esac
-  local slashes="${dir//[^\/]/}"
-  (( ${#slashes} >= 3 )) || \
-    die "Refusing unsafe NET_NFS_DIR '${dir}' (must have at least 3 '/' levels, e.g. /srv/nfs/t153)."
+  [[ "${dir}" == /* && "${dir}" != "/" && "${dir}" != */ && "${dir}" != *"'"* ]] || \
+    die "NET_NFS_DIR must be a dedicated absolute path without trailing slash or single quotes: ${dir}"
 }
 
 run_priv_cmd() {
@@ -122,10 +108,6 @@ cmd_net_deploy() {
     all|tftp|nfs) ;;
     *) die "Unknown net deploy target '${target}' (expected: all, tftp, or nfs)" ;;
   esac
-  case "${NET_USE_SUDO}" in
-    0|1) ;;
-    *) die "Invalid NET_USE_SUDO '${NET_USE_SUDO}' (expected: 0 or 1)" ;;
-  esac
 
   if [[ "${target}" == "tftp" || "${target}" == "all" ]]; then
     validate_tftp_dir "${NET_TFTP_DIR}"
@@ -166,7 +148,6 @@ EOF
     validate_nfs_dir "${NET_NFS_DIR}"
     local cpio_gz="${BR2_OUT}/images/rootfs.cpio.gz"
     [[ -f "${cpio_gz}" ]] || die "Missing ${cpio_gz}. Run './build.sh buildroot build' first."
-    gzip -t "${cpio_gz}" || die "Corrupt archive: ${cpio_gz}"
 
     echo "WARNING: This will REPLACE all contents under NFS rootfs directory:"
     echo "  Source: ${cpio_gz} ($(stat -c%s "${cpio_gz}") bytes)"

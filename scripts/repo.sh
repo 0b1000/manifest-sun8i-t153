@@ -41,17 +41,11 @@ cmd_repo_check() {
 
 replace_patches() {
   local src="$1" dst="$2"
-  local stage
   mkdir -p -- "${dst}"
-  stage="$(mktemp -d "${dst}/.sync-tmp.XXXXXX")"
-  if [[ -n "$(find "${src}" -maxdepth 1 -type f -name '*.patch' -print -quit)" ]]; then
-    cp -a -- "${src}"/*.patch "${stage}/"
-  fi
   find "${dst}" -maxdepth 1 -type f -name '*.patch' -delete
-  if [[ -n "$(find "${stage}" -maxdepth 1 -type f -name '*.patch' -print -quit)" ]]; then
-    mv -f -- "${stage}"/*.patch "${dst}/"
+  if [[ -n "$(find "${src}" -maxdepth 1 -type f -name '*.patch' -print -quit)" ]]; then
+    cp -a -- "${src}"/*.patch "${dst}/"
   fi
-  rmdir -- "${stage}"
 }
 
 cmd_repo_export() {

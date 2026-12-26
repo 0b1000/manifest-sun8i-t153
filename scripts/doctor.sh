@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 
-# Read-only, privacy-safe environment readiness check (sourced by build.sh).
-# Never echoes values from manifest/.env.local (only SET/OK/MISSING/WARN status).
+# Read-only environment readiness check (sourced by build.sh).
+# Shows non-secret config values for debugging; never echoes SERIAL_LOGIN_PASS.
 
 doctor_check_serial() {
   local name="$1" val="$2"
@@ -9,21 +9,21 @@ doctor_check_serial() {
     printf '  [MISSING] %-24s not set (configure in manifest/.env.local)\n' "${name}"
     return 1
   elif [[ ! -e "${val}" ]]; then
-    printf '  [MISSING] %-24s set, but device node not found\n' "${name}"
+    printf '  [MISSING] %-24s not found: %s\n' "${name}" "${val}"
     return 1
   elif [[ ! -r "${val}" || ! -w "${val}" ]]; then
-    printf '  [WARN]    %-24s exists, but no rw access (check dialout group)\n' "${name}"
+    printf '  [WARN]    %-24s no rw access (check dialout group): %s\n' "${name}" "${val}"
     return 1
   else
-    printf '  [OK]      %-24s configured (exists, rw)\n' "${name}"
+    printf '  [OK]      %-24s %s (rw)\n' "${name}" "${val}"
     return 0
   fi
 }
 
-doctor_check_env_flag() {
+doctor_check_env_value() {
   local name="$1" val="$2"
   if [[ -n "${val}" ]]; then
-    printf '  [OK]      %-24s set\n' "${name}"
+    printf '  [OK]      %-24s %s\n' "${name}" "${val}"
     return 0
   else
     printf '  [INFO]    %-24s not set\n' "${name}"
@@ -121,11 +121,17 @@ cmd_doctor() {
     printf '  [INFO]    %-24s none\n' "detected tty devices"
   fi
 
-  echo "=== Network Boot (values hidden) ==="
-  if doctor_check_env_flag "NET_SSH_HOST" "${NET_SSH_HOST:-}"; then ok=$((ok + 1)); fi
-  if doctor_check_env_flag "NET_SERVER_IP" "${NET_SERVER_IP:-}"; then ok=$((ok + 1)); fi
-  if doctor_check_env_flag "NET_TFTP_DIR" "${NET_TFTP_DIR:-}"; then ok=$((ok + 1)); fi
-  if doctor_check_env_flag "NET_NFS_DIR" "${NET_NFS_DIR:-}"; then ok=$((ok + 1)); fi
+  if [[ -n "${SERIAL_LOGIN_PASS:-}" ]]; then
+    printf '  [OK]      %-24s set (hidden)\n' "SERIAL_LOGIN_PASS"
+  else
+    printf '  [INFO]    %-24s not set (optional)\n' "SERIAL_LOGIN_PASS"
+  fi
+
+  echo "=== Network Boot ==="
+  if doctor_check_env_value "NET_SSH_HOST" "${NET_SSH_HOST:-}"; then ok=$((ok + 1)); fi
+  if doctor_check_env_value "NET_SERVER_IP" "${NET_SERVER_IP:-}"; then ok=$((ok + 1)); fi
+  if doctor_check_env_value "NET_TFTP_DIR" "${NET_TFTP_DIR:-}"; then ok=$((ok + 1)); fi
+  if doctor_check_env_value "NET_NFS_DIR" "${NET_NFS_DIR:-}"; then ok=$((ok + 1)); fi
 
   echo "Summary: ${ok} OK, ${warn} missing/warn (optional INFO items not counted)."
 }
