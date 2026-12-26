@@ -6,7 +6,9 @@ Mainline Linux port for the **Allwinner T153 (`sun8i-t153`) / Alientek ATK-DLT15
 - **Upstream remote (optional for rebase)**: `https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git`
 - **Defconfig & fragment**: `sunxi_defconfig` + `<br2-ext>/board/alientek/atk-dlt153s-nand/linux.fragment`
 - **Board DTS**: `arch/arm/boot/dts/allwinner/sun8i-t153-atk-dlt153s-nand.dts`
-- **Optional overlay**: `arch/arm/boot/dts/allwinner/sun8i-t153-atk-dlt153s-nand-rgb-7-600p.dtso`
+- **Optional overlays**:
+  - `arch/arm/boot/dts/allwinner/sun8i-t153-atk-dlt153s-nand-esp-hosted-spi.dtso` (SPI2 ESP-Hosted coprocessor)
+  - `arch/arm/boot/dts/allwinner/sun8i-t153-atk-dlt153s-nand-rgb-7-600p.dtso` (7-inch 1024x600 RGB LCD placeholder)
 
 ## 1. Host Prerequisites
 
@@ -29,7 +31,10 @@ For targeted `make` invocations (for example `menuconfig` or `W=1` driver builds
 Key outputs under `out/<linux-dir>/arch/arm/boot/`:
 - `zImage` — compressed ARMv7 kernel image
 - `dts/allwinner/sun8i-t153-atk-dlt153s-nand.dtb` — base board device tree (5 SPI-NAND `fixed-partitions`: `spl`, `uboot`, `env`, `kernel`, `ubi`)
+- `dts/allwinner/sun8i-t153-atk-dlt153s-nand-esp-hosted-spi.dtbo` — optional SPI2 ESP-Hosted coprocessor overlay
 - `dts/allwinner/sun8i-t153-atk-dlt153s-nand-rgb-7-600p.dtbo` — optional RGB LCD overlay (SDK placeholder overlay composite target; actual board has no such panel)
+
+See [u-boot.md#5-dynamic-fit-overlays](u-boot.md#5-dynamic-fit-overlays) for enabling, stacking, and persisting `.dtbo` overlays in `kernel.itb`.
 
 > **Important E907 / Zephyr coupling**:
 > - Changing `reserved-memory` (`0x42100000`–`0x42400000`) or shared expansion header pins/peripherals affects Zephyr E907 (see [zephyr.md](zephyr.md)).

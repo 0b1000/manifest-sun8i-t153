@@ -54,8 +54,8 @@ Note that `dts/upstream/` inside U-Boot is kept in sync with the Linux tree (see
 | :--- | :--- | :--- | :--- |
 | `mtd0` (`spl`) | `0x00000000` | `256 KiB` | `sunxi-spl.bin` (written at `0x0` and `0x20000`) |
 | `mtd1` (`uboot`) | `0x00040000` | `1.5 MiB` | `u-boot-sunxi-with-spl.fit.fit` |
-| `mtd2` (`env`) | `0x001c0000` | `256 KiB` | Reserved for U-Boot environment (current defconfig sets `CONFIG_ENV_IS_NOWHERE=y`; not persistent yet) |
-| `mtd3` (`kernel`) | `0x00200000` | `10 MiB` | `kernel.itb` (`zImage` + DTB) |
+| `mtd2` (`env`) | `0x001c0000` | `256 KiB` | Persistent U-Boot environment (`CONFIG_ENV_IS_IN_MTD=y`, `CONFIG_ENV_MTD_DEV="env"`) |
+| `mtd3` (`kernel`) | `0x00200000` | `10 MiB` | `kernel.itb` (`zImage` + base DTB + `.dtbo` overlays) |
 | `mtd4` (`ubi`) | `0x00c00000` | `500 MiB` | `rootfs.ubi` |
 
 - **RAM-only testing (DDR4 via `xfel`)**: Follow [buildroot.md#4-safe-ram-only-boot-via-xfel](buildroot.md#4-safe-ram-only-boot-via-xfel), substituting your standalone `out/<u-boot-dir>/u-boot.bin` at `0x43500000`. Because SPL runs in SRAM at `0x40000` (shared with the BootROM FEL path), **never** write `sunxi-spl.bin` to `0x40000` while in FEL mode.
@@ -63,7 +63,36 @@ Note that `dts/upstream/` inside U-Boot is kept in sync with the Linux tree (see
 - **Armbian TF card updates**: see [armbian.md#3-update-kernel--dtb--u-boot-without-reflashing](armbian.md#3-update-kernel--dtb--u-boot-without-reflashing).
 - **Serial console**: connect Linux/U-Boot `UART0` (`PB9`/`PB10`, 115200 8N1) — see [`../README.md`](../README.md#serial-consoles).
 
-## 5. Network Boot (DHCP / TFTP / NFSv3)
+## 5. Dynamic FIT Overlays
+
+The SPI-NAND FIT image (`kernel.itb`) embeds standalone `.dtbo` subimages (`dtbo-<name>`) and overlay-only configuration nodes (`conf-<name>`). Set the `overlays` environment variable to a space-separated list of suffixes to chain them onto the base `conf-nand` configuration via native `bootm`:
+
+| Suffix | FIT Node / Config | Purpose |
+| :--- | :--- | :--- |
+| `esp-hosted-spi` | `dtbo-esp-hosted-spi` / `conf-esp-hosted-spi` | Espressif coprocessor running `esp-hosted-linux` over SPI2 (`PE1`–`PE4`, `PK7`–`PK9`) |
+| `rgb-7-600p` | `dtbo-rgb-7-600p` / `conf-rgb-7-600p` | Optional 7-inch 1024x600 RGB LCD panel overlay (SDK placeholder; actual board has no panel) |
+
+At the U-Boot prompt:
+
+```text
+# Enable one or more overlays persistently
+setenv overlays "esp-hosted-spi"
+# setenv overlays "esp-hosted-spi rgb-7-600p"
+saveenv
+
+# Disable overlays and return to plain conf-nand
+setenv overlays
+saveenv
+```
+
+Behavior notes:
+- **Empty / unset `overlays`**: boots `bootm ${fit_addr_r}#${fit_conf}` directly (whitespace-only values also resolve to `conf-nand`).
+- **Unknown overlay name**: `fit_boot` pre-checks `/configurations/conf-<name>` before invoking `bootm`, prints `ERROR: unknown overlay conf-<name>`, clears temporary env variables (`ov`, `ov_fdt`, `ov_ok`, `fit_spec`), and aborts boot cleanly.
+- **Native chaining**: valid suffixes execute `bootm ${fit_addr_r}#conf-nand#conf-<name>...` with dynamic FDT buffer growth and per-image SHA-256 verification. (Note: if a `conf-<name>` node exists but its `dtbo-<name>` fails hash verification, upstream `boot_get_fdt_fit()` currently logs the failure and continues.)
+- **Upgrading U-Boot default scripts**: because `mtd2` (`env`) is persistent, saved `fit_boot` overrides new compiled-in defaults. After flashing a U-Boot update that changes `atk-dlt153s-nand.env`, run `env default -a`, re-set any custom variables such as `overlays`, and run `saveenv`.
+- **Adding a new overlay**: add the `.dtso` (and `Makefile` composite target) in Linux → mirror it to U-Boot `dts/upstream/` and `board/sunxi/MAINTAINERS` → add it to `BR2_LINUX_KERNEL_INTREE_DTSO_NAMES` and add matching `dtbo-<name>` / `conf-<name>` nodes in `<br2-ext>/board/alientek/atk-dlt153s-nand/kernel.its`.
+
+## 6. Network Boot (DHCP / TFTP / NFSv3)
 
 Requires an existing TFTP server and NFSv3 export (`rw,sync,no_subtree_check,no_root_squash,insecure`).
 
