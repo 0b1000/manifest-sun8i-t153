@@ -17,7 +17,7 @@ Use `xfel ram --boot` for safe RAM-only verification before touching SPI-NAND. `
 ## Safety & Git Rules
 
 - Treat the vendor SDK (`ATK-DLT153S-SDK`) as a read-only hardware reference.
-- Never read or echo `manifest/.env.local`.
+- Never read or echo `manifest/.env.local`. If `./build.sh doctor` reports a missing but reliably verifiable setting (e.g., `UART0_DEV`/`UART2_DEV` via `/dev/serial/by-id/`), update `manifest/.env.local` in place (e.g., `sed`) only after user confirmation.
 - Never run `git push`, `--force-with-lease`, or core-repo `git rebase --autosquash` without explicit user approval.
 - Downstream patch sync (`./build.sh repo sync-patches`) must maintain **one single rolling commit** per integration repo (`br2-*`, `armbian-build-*`) via `git commit --fixup=<anchor>` + `autosquash`.
 
