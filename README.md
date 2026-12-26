@@ -47,6 +47,7 @@ After syncing the workspace (and completing [`docs/setup.md`](docs/setup.md)), y
 ./build.sh net boot                 # Print U-Boot DHCP+TFTP+NFSv3 commands
 ./build.sh serial uart0             # Open pyserial UART0 console (or 'uart2')
 ./build.sh serial exec uart0 "uname -a"  # Non-interactive command (also: 'wait <dev> <pat>')
+./build.sh doctor                   # Read-only, privacy-safe environment readiness check
 ./build.sh all                      # Shortcut: buildroot build local && zephyr build rpmsg
 ./build.sh clean                    # Shortcut: clean kernel/uboot/buildroot/zephyr outputs
 ```

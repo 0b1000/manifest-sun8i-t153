@@ -141,12 +141,21 @@ cmd_xfel_ram() {
     return 0
   fi
 
-  hit="$(serial_cli wait --dev "${dev}" --baud "${baud}" \
-    --pattern '=> ' --pattern 'Hit any key to stop autoboot' --timeout 15)"
-  if [[ "${hit}" == *"Hit any key to stop autoboot"* ]]; then
-    serial_cli exec --dev "${dev}" --baud "${baud}" --cmd " " --wait '=> ' --timeout 5
+  local hit_file wait_rc=0
+  hit_file="$(mktemp)"
+  serial_cli wait --dev "${dev}" --baud "${baud}" \
+    '--pattern==> ' '--pattern=Hit any key to stop autoboot' --timeout 15 \
+    > "${hit_file}" || wait_rc=$?
+  cat "${hit_file}"
+  hit="$(<"${hit_file}")"
+  rm -f "${hit_file}"
+  if (( wait_rc != 0 )); then
+    return "${wait_rc}"
   fi
-  serial_cli exec --dev "${dev}" --baud "${baud}" --cmd "${boot_cmd}" --wait 'login:' --timeout 45
+  if [[ "${hit}" == *"Hit any key to stop autoboot"* ]]; then
+    serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd= " '--wait==> ' --timeout 5
+  fi
+  serial_cli exec --dev "${dev}" --baud "${baud}" "--cmd=${boot_cmd}" '--wait=login:' --timeout 45
   echo ""
   echo "[OK] RAM boot reached Linux login prompt."
 }

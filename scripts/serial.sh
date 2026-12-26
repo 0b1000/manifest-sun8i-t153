@@ -53,7 +53,7 @@ cmd_serial() {
       dev="$(resolve_serial_dev "${target}")"
       local -a args=(wait --dev "${dev}" --baud "${baud}")
       local p
-      for p in "${patterns[@]}"; do args+=(--pattern "${p}"); done
+      for p in "${patterns[@]}"; do args+=("--pattern=${p}"); done
       [[ -n "${timeout}" ]] && args+=(--timeout "${timeout}")
       serial_cli "${args[@]}"
       ;;
@@ -71,9 +71,9 @@ cmd_serial() {
       done
       validate_baud "${baud}"
       dev="$(resolve_serial_dev "${target}")"
-      local -a args=(exec --dev "${dev}" --baud "${baud}" --cmd "${cmd}")
+      local -a args=(exec --dev "${dev}" --baud "${baud}" "--cmd=${cmd}")
       local p
-      for p in "${patterns[@]}"; do args+=(--wait "${p}"); done
+      for p in "${patterns[@]}"; do args+=("--wait=${p}"); done
       [[ -n "${timeout}" ]] && args+=(--timeout "${timeout}")
       serial_cli "${args[@]}"
       ;;

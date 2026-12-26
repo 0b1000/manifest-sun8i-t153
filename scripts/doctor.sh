@@ -24,8 +24,10 @@ doctor_check_env_flag() {
   local name="$1" val="$2"
   if [[ -n "${val}" ]]; then
     printf '  [OK]      %-24s set\n' "${name}"
+    return 0
   else
     printf '  [INFO]    %-24s not set\n' "${name}"
+    return 1
   fi
 }
 
@@ -120,10 +122,10 @@ cmd_doctor() {
   fi
 
   echo "=== Network Boot (values hidden) ==="
-  doctor_check_env_flag "NET_SSH_HOST" "${NET_SSH_HOST:-}"
-  doctor_check_env_flag "NET_SERVER_IP" "${NET_SERVER_IP:-}"
-  doctor_check_env_flag "NET_TFTP_DIR" "${NET_TFTP_DIR:-}"
-  doctor_check_env_flag "NET_NFS_DIR" "${NET_NFS_DIR:-}"
+  if doctor_check_env_flag "NET_SSH_HOST" "${NET_SSH_HOST:-}"; then ok=$((ok + 1)); fi
+  if doctor_check_env_flag "NET_SERVER_IP" "${NET_SERVER_IP:-}"; then ok=$((ok + 1)); fi
+  if doctor_check_env_flag "NET_TFTP_DIR" "${NET_TFTP_DIR:-}"; then ok=$((ok + 1)); fi
+  if doctor_check_env_flag "NET_NFS_DIR" "${NET_NFS_DIR:-}"; then ok=$((ok + 1)); fi
 
   echo "Summary: ${ok} OK, ${warn} missing/warn (optional INFO items not counted)."
 }
