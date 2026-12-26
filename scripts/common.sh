@@ -7,6 +7,16 @@ die() {
   exit 1
 }
 
+confirm_yes() {
+  local assume_yes="${1:-0}"
+  if [[ "${assume_yes}" == "1" ]]; then
+    return 0
+  fi
+  local confirm
+  read -r -p "Type YES to continue: " confirm
+  [[ "${confirm}" == "YES" ]] || die "Aborted."
+}
+
 detect_arm_cross() {
   if [[ -n "${CROSS_COMPILE:-}" ]]; then
     echo "${CROSS_COMPILE}"

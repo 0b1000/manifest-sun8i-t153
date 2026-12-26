@@ -82,7 +82,6 @@ NET_TFTP_PREFIX="${NET_TFTP_PREFIX:-t153}"
 NET_NFS_DIR="${NET_NFS_DIR:-}"
 NET_KERNEL_SRC="${NET_KERNEL_SRC:-auto}"
 NET_USE_SUDO="${NET_USE_SUDO:-1}"
-NET_FORCE="${NET_FORCE:-0}"
 
 # shellcheck source=scripts/common.sh
 source "${SCRIPT_DIR}/scripts/common.sh"
@@ -178,8 +177,8 @@ Usage: ./build.sh xfel <action> [args...]
 
   enter [baud]              Auto-enter FEL via UART0 (FEL / U-Boot / Linux)
   ram [--baud R]            Auto-enter FEL, load DDR4 via xfel, bootz, and wait login:
-  flash [all|spl|uboot|env|kernel|ubi]
-                            Flash SPI-NAND partition(s) via xfel (default: all, requires YES)
+  flash [-y|--yes] [all|spl|uboot|env|kernel|ubi]
+                            Flash SPI-NAND partition(s) via xfel (default: all)
 EOF
 }
 
@@ -187,7 +186,8 @@ usage_net() {
   cat <<'EOF'
 Usage: ./build.sh net <action> [args...]
 
-  deploy [all|tftp|nfs]     Deploy TFTP/NFS assets via manifest/.env.local (default: all)
+  deploy [-y|--yes] [all|tftp|nfs]
+                            Deploy TFTP/NFS assets via manifest/.env.local (default: all)
   boot [--baud R]           Execute DHCP + TFTP + NFSv3 boot over UART0
 EOF
 }
@@ -235,8 +235,8 @@ Components:
 
 Workspace & Devices:
   repo      status | check | export
-  xfel      enter [baud] | ram [--baud R] | flash [all|spl|uboot|env|kernel|ubi]
-  net       deploy [all|tftp|nfs] | boot [--baud R]
+  xfel      enter [baud] | ram [--baud R] | flash [-y] [all|spl|uboot|env|kernel|ubi]
+  net       deploy [-y] [all|tftp|nfs] | boot [--baud R]
   serial    uart0 [baud] | uart2 [baud] | wait <dev> <pat> | exec <dev> <cmd>
   doctor                    Read-only, privacy-safe environment readiness check
 
@@ -250,7 +250,7 @@ Overridable environment variables:
   ZEPHYR_VENV, ZEPHYR_SDK_INSTALL_DIR, ZEPHYR_APP_SRC, XFEL_BIN, BR2_OUT, LINUX_OUT, UBOOT_OUT,
   UART0_DEV, UART2_DEV, SERIAL_LOGIN_USER, SERIAL_LOGIN_PASS,
   NET_SSH_HOST, NET_SERVER_IP, NET_TFTP_DIR, NET_TFTP_PREFIX,
-  NET_NFS_DIR, NET_KERNEL_SRC (auto|linux|buildroot), NET_USE_SUDO, NET_FORCE
+  NET_NFS_DIR, NET_KERNEL_SRC (auto|linux|buildroot), NET_USE_SUDO
 EOF
 }
 

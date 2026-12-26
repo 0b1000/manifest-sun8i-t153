@@ -142,7 +142,18 @@ assert_image_size() {
 }
 
 cmd_xfel_flash() {
-  local part="${1:-all}"
+  local part="" assume_yes=0
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -y|--yes) assume_yes=1; shift ;;
+      -*)       die "Unknown option '$1' for xfel flash (expected: -y, --yes)" ;;
+      *)
+        [[ -z "${part}" ]] || die "Unexpected argument '$1' for xfel flash"
+        part="$1"; shift
+        ;;
+    esac
+  done
+  part="${part:-all}"
   local xfel img
   xfel="$(detect_xfel)"
   img="${BR2_OUT}/images"
@@ -183,8 +194,7 @@ cmd_xfel_flash() {
   if [[ "${part}" == "all" || "${part}" == "ubi" ]]; then
     echo "  - ubi:    erase 0xc00000..0x20000000 (0x1f400000), write rootfs.ubi [$(fmt_file_size "${img}/rootfs.ubi")] @ 0xc00000"
   fi
-  read -r -p "Type YES to continue: " confirm
-  [[ "${confirm}" == "YES" ]] || die "Aborted."
+  confirm_yes "${assume_yes}"
 
   if [[ "${part}" == "all" || "${part}" == "spl" ]]; then
     xfel_nand_erase "${xfel}" "spl" 0x0 0x40000 && \

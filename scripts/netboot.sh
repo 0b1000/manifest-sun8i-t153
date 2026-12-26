@@ -106,7 +106,18 @@ EOF
 }
 
 cmd_net_deploy() {
-  local target="${1:-all}"
+  local target="" assume_yes=0
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -y|--yes) assume_yes=1; shift ;;
+      -*)       die "Unknown option '$1' for net deploy (expected: -y, --yes)" ;;
+      *)
+        [[ -z "${target}" ]] || die "Unexpected argument '$1' for net deploy"
+        target="$1"; shift
+        ;;
+    esac
+  done
+  target="${target:-all}"
   case "${target}" in
     all|tftp|nfs) ;;
     *) die "Unknown net deploy target '${target}' (expected: all, tftp, or nfs)" ;;
@@ -160,11 +171,7 @@ EOF
     echo "WARNING: This will REPLACE all contents under NFS rootfs directory:"
     echo "  Source: ${cpio_gz} ($(stat -c%s "${cpio_gz}") bytes)"
     echo "  Target: ${NET_SSH_HOST:+${NET_SSH_HOST}:}${NET_NFS_DIR}"
-    if [[ "${NET_FORCE}" != "1" ]]; then
-      local confirm
-      read -r -p "Type YES to continue: " confirm
-      [[ "${confirm}" == "YES" ]] || die "Aborted."
-    fi
+    confirm_yes "${assume_yes}"
 
     local extract_script
     extract_script="$(nfs_extract_script)"
