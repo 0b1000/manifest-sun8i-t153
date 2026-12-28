@@ -47,7 +47,7 @@ load_manifest_paths() {
 }
 
 load_manifest_paths
-ZEPHYR_MOD_DIR="${MAINLINE_DIR}/zephyr-modules"
+ZEPHYR_MOD_DIR="${MAINLINE_DIR}/upstream/zephyr-modules"
 
 # Load optional git-ignored local overrides (e.g. PXE_*, OUT_DIR, toolchain paths)
 # before applying defaults so ${VAR:-...} in .env.local preserves CLI overrides.

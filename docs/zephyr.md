@@ -4,8 +4,8 @@ Zephyr RTOS port for the XuanTie E907 RISC-V coprocessor on **Allwinner T153 (`s
 
 - **Repository**: `0b1000/zephyr-sun8i-t153`
 - **Modules** (fetched automatically by `repo sync` at pinned SHAs):
-  - `zephyr-modules/modules/lib/open-amp`
-  - `zephyr-modules/modules/hal/libmetal`
+  - `upstream/zephyr-modules/modules/lib/open-amp`
+  - `upstream/zephyr-modules/modules/hal/libmetal`
 - **Board docs**: `<zephyr-dir>/boards/alientek/atk_dlt153s/doc/index.rst`
 - **RPMsg sample**: `<zephyr-dir>/samples/boards/alientek/atk_dlt153s/rpmsg_echo/`
 

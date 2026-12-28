@@ -75,7 +75,7 @@ sudo apt-get install -y --no-install-recommends \
 # 2. Python virtual environment + west + CMake >= 3.28 + Zephyr base dependencies
 python3 -m venv "$HOME/.local/share/zephyr-venv"
 "$HOME/.local/share/zephyr-venv/bin/pip" install -U pip "cmake>=3.28" \
-  -r zephyr-*/scripts/requirements-base.txt
+  -r src/zephyr/scripts/requirements-base.txt
 
 # 3. Zephyr SDK 1.0.1 (minimal bundle + riscv64-zephyr-elf toolchain only)
 mkdir -p "$HOME/.local/opt"

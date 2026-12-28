@@ -49,9 +49,12 @@ replace_patches() {
 }
 
 cmd_repo_export() {
-  local linux_ver="${LINUX_DIR##*/linux-}"
-  [[ -n "${linux_ver}" && "${linux_ver}" != "${LINUX_DIR}" ]] || \
-    die "Cannot derive Linux version from LINUX_DIR='${LINUX_DIR}'."
+  local lv_major lv_patch linux_ver
+  lv_major="$(awk -F'= *' '$1 ~ /^VERSION *$/ { print $2; exit }' "${LINUX_DIR}/Makefile")"
+  lv_patch="$(awk -F'= *' '$1 ~ /^PATCHLEVEL *$/ { print $2; exit }' "${LINUX_DIR}/Makefile")"
+  linux_ver="${lv_major}.${lv_patch}"
+  [[ "${lv_major}" =~ ^[0-9]+$ && "${lv_patch}" =~ ^[0-9]+$ ]] || \
+    die "Cannot derive Linux version from ${LINUX_DIR}/Makefile."
   local br2_linux_patches="${BR2_EXT_DIR}/board/alientek/atk-dlt153s/patches/linux"
   local br2_uboot_patches="${BR2_EXT_DIR}/board/alientek/atk-dlt153s/patches/uboot"
   local armbian_linux_patches="${ARMBIAN_EXT_DIR}/kernel/archive/sun8i-t153-${linux_ver}"

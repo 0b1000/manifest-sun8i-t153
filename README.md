@@ -102,27 +102,27 @@ git -C <zephyr-dir> remote add upstream https://github.com/zephyrproject-rtos/ze
 | Path | Repository | Branch | Upstream Base |
 | :--- | :--- | :--- | :--- |
 | `manifest/` | [`0b1000/manifest-sun8i-t153`](https://github.com/0b1000/manifest-sun8i-t153) | [`main`](https://github.com/0b1000/manifest-sun8i-t153/tree/main) | — |
-| `linux-7.3/` | [`0b1000/linux-sun8i-t153`](https://github.com/0b1000/linux-sun8i-t153) | [`sun8i-t153/7.3`](https://github.com/0b1000/linux-sun8i-t153/tree/sun8i-t153/7.3) | [`v7.3.11`](https://github.com/gregkh/linux/tree/v7.3.11) |
-| `u-boot-2026.10/` | [`0b1000/u-boot-sun8i-t153`](https://github.com/0b1000/u-boot-sun8i-t153) | [`sun8i-t153/2026.10`](https://github.com/0b1000/u-boot-sun8i-t153/tree/sun8i-t153/2026.10) | [`v2026.10`](https://github.com/u-boot/u-boot/tree/v2026.10) |
-| `br2-2026.08/` | [`0b1000/br2-sun8i-t153`](https://github.com/0b1000/br2-sun8i-t153) | [`main`](https://github.com/0b1000/br2-sun8i-t153/tree/main) | — |
-| `armbian-26.11/` | [`0b1000/armbian-sun8i-t153`](https://github.com/0b1000/armbian-sun8i-t153) | [`main`](https://github.com/0b1000/armbian-sun8i-t153/tree/main) | — |
-| `zephyr-4.5/` | [`0b1000/zephyr-sun8i-t153`](https://github.com/0b1000/zephyr-sun8i-t153) | [`sun8i-t153/4.5`](https://github.com/0b1000/zephyr-sun8i-t153/tree/sun8i-t153/4.5) | [`v4.5.1`](https://github.com/zephyrproject-rtos/zephyr/tree/v4.5.1) |
+| `src/linux/` | [`0b1000/linux-sun8i-t153`](https://github.com/0b1000/linux-sun8i-t153) | [`sun8i-t153/7.3`](https://github.com/0b1000/linux-sun8i-t153/tree/sun8i-t153/7.3) | [`v7.3.11`](https://github.com/gregkh/linux/tree/v7.3.11) |
+| `src/u-boot/` | [`0b1000/u-boot-sun8i-t153`](https://github.com/0b1000/u-boot-sun8i-t153) | [`sun8i-t153/2026.10`](https://github.com/0b1000/u-boot-sun8i-t153/tree/sun8i-t153/2026.10) | [`v2026.10`](https://github.com/u-boot/u-boot/tree/v2026.10) |
+| `ext/br2/` | [`0b1000/br2-sun8i-t153`](https://github.com/0b1000/br2-sun8i-t153) | [`main`](https://github.com/0b1000/br2-sun8i-t153/tree/main) | — |
+| `ext/armbian/` | [`0b1000/armbian-sun8i-t153`](https://github.com/0b1000/armbian-sun8i-t153) | [`main`](https://github.com/0b1000/armbian-sun8i-t153/tree/main) | — |
+| `src/zephyr/` | [`0b1000/zephyr-sun8i-t153`](https://github.com/0b1000/zephyr-sun8i-t153) | [`sun8i-t153/4.5`](https://github.com/0b1000/zephyr-sun8i-t153/tree/sun8i-t153/4.5) | [`v4.5.1`](https://github.com/zephyrproject-rtos/zephyr/tree/v4.5.1) |
 
 ### Upstream Frameworks (`default,upstream`, read-only)
 
 | Path | Repository | Tag |
 | :--- | :--- | :--- |
-| `buildroot-2026.08/` | [`buildroot/buildroot`](https://github.com/buildroot/buildroot) | [`2026.08.3`](https://github.com/buildroot/buildroot/tree/2026.08.3) |
-| `armbian-build-26.11/` | [`armbian/build`](https://github.com/armbian/build) | [`v26.11.0-trunk.176`](https://github.com/armbian/build/tree/v26.11.0-trunk.176) |
+| `upstream/buildroot/` | [`buildroot/buildroot`](https://github.com/buildroot/buildroot) | [`2026.08.3`](https://github.com/buildroot/buildroot/tree/2026.08.3) |
+| `upstream/armbian-build/` | [`armbian/build`](https://github.com/armbian/build) | [`v26.11.0-trunk.176`](https://github.com/armbian/build/tree/v26.11.0-trunk.176) |
 
 ### Pinned Dependencies (`default,upstream`, read-only)
 
-Pinned to `zephyr-4.5/west.yml` SHAs for Zephyr `v4.5.1`.
+Pinned to `src/zephyr/west.yml` SHAs for Zephyr `v4.5.1`.
 
 | Path | Repository | SHA |
 | :--- | :--- | :--- |
-| `zephyr-modules/modules/lib/open-amp/` | [`zephyrproject-rtos/open-amp`](https://github.com/zephyrproject-rtos/open-amp) | [`01032a8a`](https://github.com/zephyrproject-rtos/open-amp/tree/01032a8a7bdfdd541686f5dfa3671e602b9fcbff) |
-| `zephyr-modules/modules/hal/libmetal/` | [`zephyrproject-rtos/libmetal`](https://github.com/zephyrproject-rtos/libmetal) | [`77237e97`](https://github.com/zephyrproject-rtos/libmetal/tree/77237e9748212796a8f93a33689ce935fb9c81c2) |
+| `upstream/zephyr-modules/modules/lib/open-amp/` | [`zephyrproject-rtos/open-amp`](https://github.com/zephyrproject-rtos/open-amp) | [`01032a8a`](https://github.com/zephyrproject-rtos/open-amp/tree/01032a8a7bdfdd541686f5dfa3671e602b9fcbff) |
+| `upstream/zephyr-modules/modules/hal/libmetal/` | [`zephyrproject-rtos/libmetal`](https://github.com/zephyrproject-rtos/libmetal) | [`77237e97`](https://github.com/zephyrproject-rtos/libmetal/tree/77237e9748212796a8f93a33689ce935fb9c81c2) |
 
 ## Serial Consoles
 

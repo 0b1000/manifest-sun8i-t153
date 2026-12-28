@@ -2,24 +2,51 @@
 set -euo pipefail
 
 # Read-only pre-push parity audit for the T153 mainline workspace.
-# Dynamically discovers versioned repo directories and base-* tags.
+# Discovers repo directories from manifest/default.xml and base-* tags.
 # Never modifies any repository or reads manifest/.env.local.
 
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 ROOT="${T153_MAINLINE_DIR:-$(cd "${SCRIPT_DIR}/../../../../.." && pwd)}"
+M="${ROOT}/manifest"
+
+parse_manifest_projects() {
+  local xml="$1" content tag name rel
+  content="$(<"${xml}")"
+  while [[ "${content}" == *"<!--"*"-->"* ]]; do
+    content="${content%%<!--*}${content#*-->}"
+  done
+  while [[ "${content}" =~ \<project[[:space:]]([^>]*) ]]; do
+    tag="${BASH_REMATCH[1]}"
+    content="${content#*"${BASH_REMATCH[0]}"}"
+    name=""
+    rel=""
+    [[ "${tag}" =~ (^|[[:space:]])name=\"([^\"]+)\" ]] && name="${BASH_REMATCH[2]}"
+    [[ "${tag}" =~ (^|[[:space:]])path=\"([^\"]+)\" ]] && rel="${BASH_REMATCH[2]}"
+    [[ -n "${name}" && -n "${rel}" ]] && printf '%s=%s\n' "${name}" "${rel}"
+  done | sort
+}
+
+default_map="$(parse_manifest_projects "${M}/default.xml")"
+dev_map="$(parse_manifest_projects "${M}/dev.xml")"
+
+project_dir() {
+  local name="$1" rel
+  rel="$(awk -F= -v k="${name}" '$1 == k { print $2; exit }' <<<"${default_map}")"
+  if [[ -z "${rel}" || ! -e "${ROOT}/${rel}/.git" ]]; then
+    echo "ERROR: missing git repo for '${name}' (path='${rel}')" >&2
+    exit 1
+  fi
+  echo "${ROOT}/${rel}"
+}
 
 find_unique_dir() {
   local pattern="$1"
   local label="$2"
-  local require_git="${3:-0}"
   local matches=()
   local path
   shopt -s nullglob
   for path in ${pattern}; do
     [[ -d "${path}" ]] || continue
-    if [[ "${require_git}" == "1" && ! -e "${path}/.git" ]]; then
-      continue
-    fi
     matches+=("${path}")
   done
   shopt -u nullglob
@@ -46,12 +73,11 @@ resolve_base_ref() {
   echo ""
 }
 
-L="$(find_unique_dir "${ROOT}/linux-*" "Linux" 1)"
-U="$(find_unique_dir "${ROOT}/u-boot-*" "U-Boot" 1)"
-Z="$(find_unique_dir "${ROOT}/zephyr-*" "Zephyr" 1)"
-A="$(find_unique_dir "${ROOT}/armbian-[0-9]*" "Armbian external" 1)"
-B="$(find_unique_dir "${ROOT}/br2-[0-9]*" "Buildroot external" 1)"
-M="${ROOT}/manifest"
+L="$(project_dir "linux-sun8i-t153")"
+U="$(project_dir "u-boot-sun8i-t153")"
+Z="$(project_dir "zephyr-sun8i-t153")"
+A="$(project_dir "armbian-sun8i-t153")"
+B="$(project_dir "br2-sun8i-t153")"
 
 ARMBIAN_LINUX_PATCHES="$(find_unique_dir "${A}/kernel/archive/sun8i-t153-*" "Armbian Linux patch")"
 ARMBIAN_UBOOT_PATCHES="${A}/u-boot/u-boot-sun8i-t153"
@@ -192,25 +218,6 @@ done < <(git -C "${L}" diff --diff-filter=A --name-only "${L_BASE}..HEAD")
 echo "checked ${checked} dynamically discovered DTS/binding files"
 
 echo "=== 4. Manifest & Docs Version Parity ==="
-parse_manifest_projects() {
-  local xml="$1" content tag name rel
-  content="$(<"${xml}")"
-  while [[ "${content}" == *"<!--"*"-->"* ]]; do
-    content="${content%%<!--*}${content#*-->}"
-  done
-  while [[ "${content}" =~ \<project[[:space:]]([^>]*) ]]; do
-    tag="${BASH_REMATCH[1]}"
-    content="${content#*"${BASH_REMATCH[0]}"}"
-    name=""
-    rel=""
-    [[ "${tag}" =~ (^|[[:space:]])name=\"([^\"]+)\" ]] && name="${BASH_REMATCH[2]}"
-    [[ "${tag}" =~ (^|[[:space:]])path=\"([^\"]+)\" ]] && rel="${BASH_REMATCH[2]}"
-    [[ -n "${name}" && -n "${rel}" ]] && printf '%s=%s\n' "${name}" "${rel}"
-  done | sort
-}
-
-default_map="$(parse_manifest_projects "${M}/default.xml")"
-dev_map="$(parse_manifest_projects "${M}/dev.xml")"
 if diff -u <(printf '%s\n' "${default_map}") <(printf '%s\n' "${dev_map}"); then
   echo "MATCH  default.xml <-> dev.xml project paths"
 else
@@ -222,7 +229,7 @@ expected_dirs="$(printf '%s\n' "${default_map}" | cut -d= -f2)"
 while IFS= read -r proj_dir; do
   [[ -n "${proj_dir}" ]] || continue
   case "${proj_dir}" in
-    manifest|zephyr-modules/*) continue ;;
+    manifest|upstream/zephyr-modules/*) continue ;;
   esac
   if [[ -d "${ROOT}/${proj_dir}" ]]; then
     if ! grep -Fq "\`${proj_dir}/\`" "${M}/README.md"; then
