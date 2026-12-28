@@ -18,8 +18,8 @@ buildroot_make() {
     *)     die "Unknown buildroot mode '${mode}' (expected: local or tar)" ;;
   esac
   local e907_fw="${BR2_SUN8I_T153_E907_FW:-}"
-  if [[ -z "${e907_fw}" && -f "${OUT_DIR}/amp_rv0.bin" ]]; then
-    e907_fw="${OUT_DIR}/amp_rv0.bin"
+  if [[ -z "${e907_fw}" && -f "${ZEPHYR_OUT}/amp_rv0.bin" ]]; then
+    e907_fw="${ZEPHYR_OUT}/amp_rv0.bin"
   fi
   mkdir -p "${BR2_OUT}"
   BR2_SUN8I_T153_E907_FW="${e907_fw}" make -C "${BR2_DIR}" \

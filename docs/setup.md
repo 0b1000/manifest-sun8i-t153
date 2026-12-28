@@ -27,7 +27,7 @@ sudo apt-get install -y --no-install-recommends \
   sudo apt-get install -y --no-install-recommends gcc-arm-linux-gnueabihf
   ```
 
-- **Reproducible builds (matching Buildroot/Armbian images)**: reuse the prebuilt **Arm GNU Toolchain `15.2.rel1`** (`arm-none-linux-gnueabihf-`) that Buildroot downloads automatically under `out/buildroot-mainline/host/bin/` (see [buildroot.md](buildroot.md)).
+- **Reproducible builds (matching Buildroot/Armbian images)**: reuse the prebuilt **Arm GNU Toolchain `15.2.rel1`** (`arm-none-linux-gnueabihf-`) that Buildroot downloads automatically under `out/buildroot/host/bin/` (see [buildroot.md](buildroot.md)).
 
 ### `xfel` (RAM Boot & SPI-NAND Flashing)
 

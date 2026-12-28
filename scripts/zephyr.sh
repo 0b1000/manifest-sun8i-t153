@@ -13,14 +13,14 @@ setup_zephyr_env() {
 }
 
 prepare_expansion_files() {
-  mkdir -p "${OUT_DIR}"
-  cat > "${OUT_DIR}/expansion.conf" <<'EOF'
+  mkdir -p "${ZEPHYR_OUT}"
+  cat > "${ZEPHYR_OUT}/expansion.conf" <<'EOF'
 CONFIG_GPIO=y
 CONFIG_SPI=y
 CONFIG_I2C=y
 CONFIG_CAN=y
 EOF
-  cat > "${OUT_DIR}/expansion.overlay" <<'EOF'
+  cat > "${ZEPHYR_OUT}/expansion.overlay" <<'EOF'
 &spi2  { status = "okay"; };
 &uart7 { status = "okay"; };
 &i2c1  { status = "okay"; };
@@ -53,8 +53,9 @@ build_zephyr_fw() {
   [[ -f "${src}/CMakeLists.txt" ]] || die "Missing CMakeLists.txt in Zephyr app directory: ${src}"
   [[ -x "${strip_bin}" ]] || die "Zephyr strip tool is not executable: ${strip_bin}"
   build_zephyr_one "${label}" "${src}" "${bdir}"
-  "${strip_bin}" -o "${OUT_DIR}/amp_rv0.bin" "${bdir}/zephyr/zephyr.elf"
-  echo "OK: ${OUT_DIR}/amp_rv0.bin"
+  mkdir -p "${ZEPHYR_OUT}"
+  "${strip_bin}" -o "${ZEPHYR_OUT}/amp_rv0.bin" "${bdir}/zephyr/zephyr.elf"
+  echo "OK: ${ZEPHYR_OUT}/amp_rv0.bin"
 }
 
 resolve_zephyr_default() {
@@ -77,20 +78,20 @@ resolve_zephyr_spec() {
     hello)
       Z_NAME="hello"
       Z_SRC="${ZEPHYR_DIR}/samples/hello_world"
-      Z_BDIR="${OUT_DIR}/zephyr-atk-hello"
+      Z_BDIR="${ZEPHYR_OUT}/hello"
       ;;
     rpmsg)
       Z_NAME="rpmsg_echo"
       Z_SRC="${ZEPHYR_DIR}/samples/boards/alientek/atk_dlt153s/rpmsg_echo"
-      Z_BDIR="${OUT_DIR}/zephyr-atk-rpmsg-echo"
+      Z_BDIR="${ZEPHYR_OUT}/rpmsg"
       Z_STRIP=1
       ;;
     expansion)
       prepare_expansion_files
       Z_NAME="expansion-all-drivers"
       Z_SRC="${ZEPHYR_DIR}/samples/hello_world"
-      Z_BDIR="${OUT_DIR}/zephyr-atk-expansion"
-      Z_EXTRA=(-DEXTRA_CONF_FILE="${OUT_DIR}/expansion.conf" -DDTC_OVERLAY_FILE="${OUT_DIR}/expansion.overlay")
+      Z_BDIR="${ZEPHYR_OUT}/expansion"
+      Z_EXTRA=(-DEXTRA_CONF_FILE="${ZEPHYR_OUT}/expansion.conf" -DDTC_OVERLAY_FILE="${ZEPHYR_OUT}/expansion.overlay")
       ;;
     *)
       [[ -d "${target}" ]] || \
@@ -98,7 +99,7 @@ resolve_zephyr_spec() {
       Z_SRC="$(readlink -f -- "${target}")"
       [[ -f "${Z_SRC}/CMakeLists.txt" ]] || die "Missing CMakeLists.txt in Zephyr app directory: ${Z_SRC}"
       Z_NAME="$(basename -- "${Z_SRC}")"
-      Z_BDIR="${OUT_DIR}/zephyr-atk-app-${Z_NAME}"
+      Z_BDIR="${ZEPHYR_OUT}/app-${Z_NAME}"
       Z_STRIP=1
       ;;
   esac
@@ -149,9 +150,9 @@ zephyr_menuconfig() {
 }
 
 zephyr_clean() {
-  assert_safe_rm_target "${OUT_DIR}"
-  rm -rf -- "${OUT_DIR}/zephyr-atk-"* "${OUT_DIR}/amp_rv0.bin" "${OUT_DIR}/expansion.conf" "${OUT_DIR}/expansion.overlay"
-  echo "Cleaned: zephyr (${OUT_DIR}/zephyr-atk-*, amp_rv0.bin, expansion.*)"
+  assert_safe_rm_target "${ZEPHYR_OUT}"
+  rm -rf -- "${ZEPHYR_OUT}"
+  echo "Cleaned: zephyr (${ZEPHYR_OUT})"
 }
 
 cmd_zephyr() {

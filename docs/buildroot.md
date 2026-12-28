@@ -39,13 +39,13 @@ For targeted `make` invocations (for example `menuconfig` or `uboot-reconfigure`
 Avoid `./build.sh buildroot clean` during routine kernel upgrades (it rebuilds `host-python3`, `host-libopenssl`, `host-eudev`, etc.). Remove stale module directories and rebuild only the kernel and out-of-tree modules:
 
 ```bash
-rm -rf out/buildroot-mainline/target/lib/modules/<old-version>
+rm -rf out/buildroot/target/lib/modules/<old-version>
 ./build.sh buildroot make linux-rebuild
 ./build.sh buildroot make esp-hosted-linux-rebuild
 ./build.sh buildroot build --mode local
 ```
 
-## 3. Generated Images (`out/buildroot-mainline/images/`)
+## 3. Generated Images (`out/buildroot/images/`)
 
 | File | Description |
 | :--- | :--- |
@@ -66,7 +66,7 @@ rm -rf out/buildroot-mainline/target/lib/modules/<old-version>
 With the board in FEL mode (zero flash modification):
 
 ```bash
-IMG=out/buildroot-mainline/images
+IMG=out/buildroot/images
 
 xfel ddr atk-dlt153s
 xfel write 0x43500000 "$IMG/u-boot.bin"
@@ -102,7 +102,7 @@ Partition offsets match [u-boot.md#4-spi-nand-layout--safe-testing](u-boot.md#4-
 <summary>Manual raw <code>xfel spinand</code> fallback (cold power-on FEL only, does not skip bad blocks)</summary>
 
 ```bash
-IMG=out/buildroot-mainline/images
+IMG=out/buildroot/images
 
 xfel spinand erase 0x0 0x40000 && \
   xfel spinand write 0x0 "$IMG/sunxi-spl.bin" && \

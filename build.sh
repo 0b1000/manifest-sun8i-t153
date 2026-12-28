@@ -64,9 +64,10 @@ JOBS="${JOBS:-$(nproc)}"
 
 LINUX_NAME="$(basename "${LINUX_DIR}")"
 UBOOT_NAME="$(basename "${UBOOT_DIR}")"
-BR2_OUT="${BR2_OUT:-${OUT_DIR}/buildroot-mainline}"
+BR2_OUT="${BR2_OUT:-${OUT_DIR}/buildroot}"
 LINUX_OUT="${LINUX_OUT:-${OUT_DIR}/${LINUX_NAME}}"
 UBOOT_OUT="${UBOOT_OUT:-${OUT_DIR}/${UBOOT_NAME}}"
+ZEPHYR_OUT="${ZEPHYR_OUT:-${OUT_DIR}/zephyr}"
 
 ZEPHYR_VENV="${ZEPHYR_VENV:-${HOME}/.local/share/zephyr-venv}"
 ZEPHYR_SDK_INSTALL_DIR="${ZEPHYR_SDK_INSTALL_DIR:-${HOME}/.local/opt/zephyr-sdk-1.0.1}"
@@ -138,7 +139,7 @@ Usage: ./build.sh buildroot <action> [args...]
   make [--mode local|tar] [--] [args...]
                             Run make in $(basename "${BR2_DIR}") with O/BR2_EXTERNAL preset
                             (default: BR2_MODE or local; 'tar' omits local.mk)
-  clean                     Remove out/buildroot-mainline
+  clean                     Remove out/buildroot
 EOF
 }
 
@@ -157,11 +158,11 @@ usage_zephyr() {
 Usage: ./build.sh zephyr <action> [args...]
 
   build [rpmsg|hello|expansion|all|<app-dir>]
-                            Build Zephyr E907 target(s); rpmsg/<app-dir> strips -> out/amp_rv0.bin
+                            Build Zephyr E907 target(s); rpmsg/<app-dir> strips -> out/zephyr/amp_rv0.bin
                             (default: ZEPHYR_APP_SRC if set, else rpmsg)
   menuconfig [rpmsg|hello|expansion|<app-dir>]
                             Open Zephyr Kconfig menuconfig (auto-configures if needed)
-  clean                     Remove out/zephyr-atk-*, amp_rv0.bin, and expansion.*
+  clean                     Remove out/zephyr
 EOF
 }
 
@@ -261,7 +262,7 @@ Precedence: CLI flag > env var > manifest/.env.local > built-in default
 
 Environment variables (defaults in manifest/.env.local):
   OUT_DIR, JOBS, CROSS_COMPILE, BR2_MODE (local|tar), BR2_SUN8I_T153_E907_FW,
-  ZEPHYR_VENV, ZEPHYR_SDK_INSTALL_DIR, ZEPHYR_APP_SRC, XFEL_BIN, BR2_OUT, LINUX_OUT, UBOOT_OUT,
+  ZEPHYR_VENV, ZEPHYR_SDK_INSTALL_DIR, ZEPHYR_APP_SRC, XFEL_BIN, BR2_OUT, LINUX_OUT, UBOOT_OUT, ZEPHYR_OUT,
   UART0_DEV, UART2_DEV, SERIAL_BAUD (115200), SERIAL_MAX_BAUD (4000000),
   SERIAL_LOGIN_USER (root), SERIAL_LOGIN_PASS,
   PXE_SSH_HOST, PXE_SERVER_IP, PXE_TFTP_DIR,

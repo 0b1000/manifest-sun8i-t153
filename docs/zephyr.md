@@ -15,7 +15,7 @@ Complete [setup.md#4-zephyr-e907-setup](setup.md#4-zephyr-e907-setup) first.
 
 ## 2. Quick Build (`./build.sh`)
 
-Run from the project root directory (`./build.sh` resolves `ZEPHYR_BASE` from `default.xml` and strips `rpmsg_echo` into `out/amp_rv0.bin`):
+Run from the project root directory (`./build.sh` resolves `ZEPHYR_BASE` from `default.xml` and strips `rpmsg_echo` into `out/zephyr/amp_rv0.bin`):
 
 ```bash
 ./build.sh zephyr build rpmsg    # or: hello | expansion | all
@@ -29,7 +29,7 @@ If invoking `cmake` manually, export `ZEPHYR_BASE` (pointing to your `<zephyr-di
 - **Hardware FPU (F/D)**: Board default is `CONFIG_FPU=n` (`rv32imac`/`ilp32`) for minimal footprint. Applications may enable `CONFIG_FPU=y` and `CONFIG_FPU_SHARING=y` (`rv32imafdc`/`ilp32d`).
 - **Linux-owned expansion header peripherals**: `spi2`, `uart7`, `i2c1`, `i2c4`, and `can1` default to `disabled` to avoid dual-core clock/pinmux conflicts (`spi2` is used by the Linux ESP-Hosted overlay). Enable them only after disabling the corresponding node in Linux. See `<zephyr-dir>/boards/alientek/atk_dlt153s/doc/index.rst` for complete pin/CCU/IRQ tables and pending 1.8 V `IRQ-IO` schematic mapping.
 
-Use `./build.sh zephyr build expansion` to compile-check all four drivers (`CONFIG_GPIO`/`SPI`/`I2C`/`CAN`) with the generated `out/expansion.conf` and `out/expansion.overlay`.
+Use `./build.sh zephyr build expansion` to compile-check all four drivers (`CONFIG_GPIO`/`SPI`/`I2C`/`CAN`) with the generated `out/zephyr/expansion.conf` and `out/zephyr/expansion.overlay`.
 
 ## 4. Load & Verify on Linux
 
@@ -37,7 +37,7 @@ Connect both serial consoles using `/dev/serial/by-id/` (see [`../README.md`](..
 - Linux `UART0` (`PB9`/`PB10`, 115200 8N1)
 - E907 `UART2` (`PB0`/`PB1`, 115200 8N1)
 
-Copy `out/amp_rv0.bin` (via `scp` or `base64` over serial) to `/lib/firmware/amp_rv0.bin` on Linux and start `remoteproc0`:
+Copy `out/zephyr/amp_rv0.bin` (via `scp` or `base64` over serial) to `/lib/firmware/amp_rv0.bin` on Linux and start `remoteproc0`:
 
 ```bash
 echo stop > /sys/class/remoteproc/remoteproc0/state 2>/dev/null || true

@@ -39,7 +39,7 @@ After syncing the workspace (and completing [`docs/setup.md`](docs/setup.md)), y
 ./build.sh buildroot build --mode local   # Buildroot + local.mk (or '--mode tar' for tarball mode)
 ./build.sh buildroot make uboot-reconfigure
 ./build.sh armbian build all        # Armbian TF image (or 'kernel' / 'uboot'; also: exec <args...>)
-./build.sh zephyr build rpmsg       # Zephyr E907 rpmsg_echo -> out/amp_rv0.bin
+./build.sh zephyr build rpmsg       # Zephyr E907 rpmsg_echo -> out/zephyr/amp_rv0.bin
 ./build.sh xfel enter               # Auto-enter FEL via UART0 (U-Boot/Linux shell)
 ./build.sh xfel ram                 # Safe DDR4 RAM-only boot via xfel + UART0 (auto-FEL -> login:)
 ./build.sh xfel flash boot          # Flash single target (all|spl|uboot|env|ubi|boot|rootfs)
