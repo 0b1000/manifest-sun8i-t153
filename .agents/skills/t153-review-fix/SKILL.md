@@ -4,7 +4,7 @@ description: >-
   Use this skill when reviewing, auditing, fixing, verifying, or preparing to
   push any repository in the Allwinner T153 (sun8i-t153 / ATK-DLT153S)
   mainline workspace (src/linux, src/u-boot, src/zephyr, ext/armbian,
-  ext/br2, manifest). Enforces zero regression, maximum reuse,
+  ext/buildroot, manifest). Enforces zero regression, maximum reuse,
   minimal diff, atomic commits, holistic whole-PR reviews, and parity checks.
 ---
 
@@ -32,8 +32,8 @@ Follow these principles and phases to bring any repo in this workspace to **upst
 | --- | --- | --- | --- |
 | Core repos (`src/linux`, `src/u-boot`, `src/zephyr`): fix/amend existing commit | `git commit --fixup=<orig-hash>` | **Ask user** | Record `ORIG_HEAD` first; save `backup/pre-autosquash-<YYYYMMDD>[-<HHMM>]` before rebasing |
 | Core repos: new feature / standalone change | Regular atomic commit | N/A | One logical change per commit |
-| Integration repos (`manifest`, `ext/br2`, `ext/armbian`): normal changes | Regular atomic commit | N/A | Scripts, configs, `kernel.its`, docs |
-| Integration repos: exported patch series (`ext/br2/board/.../patches/`, `ext/armbian/{kernel,u-boot}/`) & rolling snapshot (`manifest/MAINLINE_UPSTREAM_PROGRESS.md`) | `git commit --fixup=<single-anchor-commit>` | **No confirmation needed** | **One rolling commit only**; count-free subject (never `(N patches)`). Create the anchor only if none exists; if multiple exist, flag/collapse them; on upstream version bump, `reword` the anchor. Always save a backup branch and verify empty diff vs backup before/after `autosquash` |
+| Integration repos (`manifest`, `ext/buildroot`, `ext/armbian`): normal changes | Regular atomic commit | N/A | Scripts, configs, `kernel.its`, docs |
+| Integration repos: exported patch series (`ext/buildroot/board/.../patches/`, `ext/armbian/{kernel,u-boot}/`) & rolling snapshot (`manifest/MAINLINE_UPSTREAM_PROGRESS.md`) | `git commit --fixup=<single-anchor-commit>` | **No confirmation needed** | **One rolling commit only**; count-free subject (never `(N patches)`). Create the anchor only if none exists; if multiple exist, flag/collapse them; on upstream version bump, `reword` the anchor. Always save a backup branch and verify empty diff vs backup before/after `autosquash` |
 | `git push` / `--force-with-lease` (any repo) | N/A | **Ask user** | Required for any rewritten branch, including integration branches whose rolling commit was autosquashed |
 
 Backup branches are kept until the user removes them (do not delete automatically).

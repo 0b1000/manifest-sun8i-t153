@@ -11,7 +11,7 @@ description: >-
 
 # T153 Upstream Version Upgrade Workflow
 
-The three patched private repositories (`src/linux`, `src/u-boot`, `src/zephyr`) use **re-rooted single-commit upstream base snapshots** (`base-v*` is the sole root commit, `shallow=true`). Do **not** run naive `git rebase <upstream-tag>` across unrelated histories. Unmodified upstream frameworks (`upstream/buildroot`, `upstream/armbian-build`) are pinned by tag and paired with external repos (`ext/br2`, `ext/armbian`).
+The three patched private repositories (`src/linux`, `src/u-boot`, `src/zephyr`) use **re-rooted single-commit upstream base snapshots** (`base-v*` is the sole root commit, `shallow=true`). Do **not** run naive `git rebase <upstream-tag>` across unrelated histories. Unmodified upstream frameworks (`upstream/buildroot`, `upstream/armbian-build`) are pinned by tag and paired with external repos (`ext/buildroot`, `ext/armbian`).
 
 See [references/repo-upgrade-guides.md](./references/repo-upgrade-guides.md) for repo remotes and base tags.
 
@@ -60,7 +60,7 @@ See [references/repo-upgrade-guides.md](./references/repo-upgrade-guides.md) for
    - For `u-boot`, keep `dts/upstream/` aligned with upgraded `linux`.
    - For `zephyr`, align pinned module revisions (`open-amp`, `libmetal`) with upstream `west.yml`.
    - If versions or directory names changed, update `default.xml`, `dev.xml`, `manifest/scripts/*.sh`, `br2`, `armbian-sun8i-t153`, and docs (`t153-review-fix` discovers `base-*` tags dynamically).
-   - Run `./build.sh repo export` and update the single rolling patch-series commit in `ext/armbian` and `ext/br2` via `git commit --fixup=<anchor>` + `autosquash` (keep anchor subject version-agnostic; never create a second `sync` commit). See `t153-review-fix` **Commit & Approval Matrix**.
+   - Run `./build.sh repo export` and update the single rolling patch-series commit in `ext/armbian` and `ext/buildroot` via `git commit --fixup=<anchor>` + `autosquash` (keep anchor subject version-agnostic; never create a second `sync` commit). See `t153-review-fix` **Commit & Approval Matrix**.
 6. **Verify & Finalize**
    - Hand off to **`t153-review-fix`** for review, build/schema checks, RAM-only board verification, and [verify-parity.sh](../t153-review-fix/scripts/verify-parity.sh).
    - After verification passes, update/create the target `sun8i-t153/*` branch and report old tag → new tag, dropped/adapted commits, test results, and manual push commands (`--force-with-lease` for any rewritten branch, including integration branches whose rolling patch-series commit was autosquashed).

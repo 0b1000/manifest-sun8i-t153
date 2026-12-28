@@ -104,7 +104,7 @@ git -C <zephyr-dir> remote add upstream https://github.com/zephyrproject-rtos/ze
 | `manifest/` | [`0b1000/manifest-sun8i-t153`](https://github.com/0b1000/manifest-sun8i-t153) | [`main`](https://github.com/0b1000/manifest-sun8i-t153/tree/main) | — |
 | `src/linux/` | [`0b1000/linux-sun8i-t153`](https://github.com/0b1000/linux-sun8i-t153) | [`sun8i-t153/7.3`](https://github.com/0b1000/linux-sun8i-t153/tree/sun8i-t153/7.3) | [`v7.3.11`](https://github.com/gregkh/linux/tree/v7.3.11) |
 | `src/u-boot/` | [`0b1000/u-boot-sun8i-t153`](https://github.com/0b1000/u-boot-sun8i-t153) | [`sun8i-t153/2026.10`](https://github.com/0b1000/u-boot-sun8i-t153/tree/sun8i-t153/2026.10) | [`v2026.10`](https://github.com/u-boot/u-boot/tree/v2026.10) |
-| `ext/br2/` | [`0b1000/br2-sun8i-t153`](https://github.com/0b1000/br2-sun8i-t153) | [`main`](https://github.com/0b1000/br2-sun8i-t153/tree/main) | — |
+| `ext/buildroot/` | [`0b1000/br2-sun8i-t153`](https://github.com/0b1000/br2-sun8i-t153) | [`main`](https://github.com/0b1000/br2-sun8i-t153/tree/main) | — |
 | `ext/armbian/` | [`0b1000/armbian-sun8i-t153`](https://github.com/0b1000/armbian-sun8i-t153) | [`main`](https://github.com/0b1000/armbian-sun8i-t153/tree/main) | — |
 | `src/zephyr/` | [`0b1000/zephyr-sun8i-t153`](https://github.com/0b1000/zephyr-sun8i-t153) | [`sun8i-t153/4.5`](https://github.com/0b1000/zephyr-sun8i-t153/tree/sun8i-t153/4.5) | [`v4.5.1`](https://github.com/zephyrproject-rtos/zephyr/tree/v4.5.1) |
 
@@ -123,6 +123,11 @@ Pinned to `src/zephyr/west.yml` SHAs for Zephyr `v4.5.1`.
 | :--- | :--- | :--- |
 | `upstream/zephyr-modules/modules/lib/open-amp/` | [`zephyrproject-rtos/open-amp`](https://github.com/zephyrproject-rtos/open-amp) | [`01032a8a`](https://github.com/zephyrproject-rtos/open-amp/tree/01032a8a7bdfdd541686f5dfa3671e602b9fcbff) |
 | `upstream/zephyr-modules/modules/hal/libmetal/` | [`zephyrproject-rtos/libmetal`](https://github.com/zephyrproject-rtos/libmetal) | [`77237e97`](https://github.com/zephyrproject-rtos/libmetal/tree/77237e9748212796a8f93a33689ce935fb9c81c2) |
+
+### Output Directory (`out/`)
+
+- `out/buildroot/`, `out/linux/`, `out/u-boot/`, `out/zephyr/` hold component build trees and artifacts (`amp_rv0.bin` lives in `out/zephyr/amp_rv0.bin`).
+- `out/images/` provides convenience symlinks: `buildroot -> ../buildroot/images`, `armbian -> ../../upstream/armbian-build/output/images`, `amp_rv0.bin -> ../zephyr/amp_rv0.bin`.
 
 ## Serial Consoles
 
