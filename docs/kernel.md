@@ -65,7 +65,7 @@ After committing changes in the Linux repository, run from the project root:
 
 This exports `git format-patch <base-tag>..HEAD` into both:
 - `<br2-ext>/board/alientek/atk-dlt153s/patches/linux/`
-- `<armbian-build>/patch/kernel/archive/sun8i-t153-<x.y>/`
+- `<armbian-ext>/kernel/archive/sun8i-t153-<x.y>/`
 
 and verifies zero diff between them.
 

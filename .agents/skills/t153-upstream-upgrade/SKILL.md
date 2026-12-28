@@ -11,7 +11,7 @@ description: >-
 
 # T153 Upstream Version Upgrade Workflow
 
-The four patched private repositories (`linux-*`, `u-boot-*`, `zephyr-*`, `armbian-build-*`) use **re-rooted single-commit upstream base snapshots** (`base-v*` is the sole root commit, `shallow=true`). Do **not** run naive `git rebase <upstream-tag>` across unrelated histories.
+The three patched private repositories (`linux-*`, `u-boot-*`, `zephyr-*`) use **re-rooted single-commit upstream base snapshots** (`base-v*` is the sole root commit, `shallow=true`). Do **not** run naive `git rebase <upstream-tag>` across unrelated histories. Unmodified upstream frameworks (`buildroot-*`, `armbian-build-*`) are pinned by tag and paired with external repos (`br2-sun8i-t153-*`, `armbian-sun8i-t153-*`).
 
 See [references/repo-upgrade-guides.md](./references/repo-upgrade-guides.md) for repo remotes and base tags.
 
@@ -19,7 +19,7 @@ See [references/repo-upgrade-guides.md](./references/repo-upgrade-guides.md) for
 
 - Only maintain the latest version per component (deprecate old branches after upgrade); keep a temporary `backup/pre-upgrade-<YYYYMMDD>` branch locally until verification passes.
 - Never modify the vendor SDK (`ATK-DLT153S-SDK`), read `manifest/.env.local`, or push/force-push without explicit user confirmation.
-- Upgrade bottom-up: `linux` → `u-boot` → `zephyr` (plus module pins) → `buildroot` / `br2` → `armbian-build` → `manifest`.
+- Upgrade bottom-up: `linux` → `u-boot` → `zephyr` (plus module pins) → `buildroot` / `br2` → `armbian-build` / `armbian-sun8i-t153` → `manifest`.
 
 ## Workflow
 
@@ -59,8 +59,8 @@ See [references/repo-upgrade-guides.md](./references/repo-upgrade-guides.md) for
 5. **Sync Downstream & Metadata**
    - For `u-boot`, keep `dts/upstream/` aligned with upgraded `linux`.
    - For `zephyr`, align pinned module revisions (`open-amp`, `libmetal`) with upstream `west.yml`.
-   - If versions or directory names changed, update `default.xml`, `dev.xml`, `manifest/scripts/*.sh`, `br2`, `armbian-build`, and docs (`t153-review-fix` discovers `base-*` tags dynamically).
-   - Run `./build.sh repo export` and update the single rolling patch-series commit in `armbian-build-*` and `br2-sun8i-t153-*` via `git commit --fixup=<anchor>` + `autosquash` (keep anchor subject version-agnostic; never create a second `sync` commit). See `t153-review-fix` **Commit & Approval Matrix**.
+   - If versions or directory names changed, update `default.xml`, `dev.xml`, `manifest/scripts/*.sh`, `br2`, `armbian-sun8i-t153`, and docs (`t153-review-fix` discovers `base-*` tags dynamically).
+   - Run `./build.sh repo export` and update the single rolling patch-series commit in `armbian-sun8i-t153-*` and `br2-sun8i-t153-*` via `git commit --fixup=<anchor>` + `autosquash` (keep anchor subject version-agnostic; never create a second `sync` commit). See `t153-review-fix` **Commit & Approval Matrix**.
 6. **Verify & Finalize**
    - Hand off to **`t153-review-fix`** for review, build/schema checks, RAM-only board verification, and [verify-parity.sh](../t153-review-fix/scripts/verify-parity.sh).
    - After verification passes, update/create the target `sun8i-t153/*` branch and report old tag → new tag, dropped/adapted commits, test results, and manual push commands (`--force-with-lease` for any rewritten branch, including integration branches whose rolling patch-series commit was autosquashed).

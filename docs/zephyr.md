@@ -63,7 +63,7 @@ RPMsg endpoint 'rpmsg-echo' ready
 
 ### Bidirectional RPMsg Echo Test
 
-Requires `CONFIG_RPMSG_VIRTIO`, `CONFIG_RPMSG_CHAR`, and `CONFIG_RPMSG_CTRL` in Linux — enabled as `=y` in Buildroot (`<br2-ext>/board/alientek/atk-dlt153s/linux.fragment`, see [buildroot.md](buildroot.md) and [kernel.md](kernel.md)) and as `=m` in Armbian (`<armbian-build>/config/sources/families/sun8i-t153.conf`, see [armbian.md](armbian.md)).
+Requires `CONFIG_RPMSG_VIRTIO`, `CONFIG_RPMSG_CHAR`, and `CONFIG_RPMSG_CTRL` in Linux — enabled as `=y` in Buildroot (`<br2-ext>/board/alientek/atk-dlt153s/linux.fragment`, see [buildroot.md](buildroot.md) and [kernel.md](kernel.md)) and as `=m` in Armbian (`<armbian-ext>/config/sources/families/sun8i-t153.conf`, see [armbian.md](armbian.md)).
 
 ```bash
 echo rpmsg_chrdev > /sys/bus/rpmsg/devices/virtio0.rpmsg-echo.-1.1024/driver_override

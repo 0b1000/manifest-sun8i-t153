@@ -32,7 +32,7 @@ After syncing the workspace (and completing [`docs/setup.md`](docs/setup.md)), y
 ./build.sh help serial              # Per-object help (kernel|uboot|buildroot|armbian|zephyr|repo|xfel|net|serial)
 ./build.sh repo status              # git status across all 6 writable repos
 ./build.sh repo check               # Linux checkpatch --strict & U-Boot checkpatch
-./build.sh repo export              # Export Linux/U-Boot patches to br2 and armbian-build
+./build.sh repo export              # Export Linux/U-Boot patches to br2 and armbian external repos
 ./build.sh kernel build             # Build Linux zImage/DTBs/modules (also: make/check/clean)
 ./build.sh kernel make menuconfig   # Pass any make args with ARCH/CROSS_COMPILE/O preset
 ./build.sh uboot make savedefconfig # Same make passthrough for U-Boot
@@ -67,7 +67,7 @@ repo sync -j4
 
 ### Development Manifest (`dev.xml`, SSH, full history & push-ready)
 
-Removes `clone-depth="1"` on all 6 writable repositories and tags them with `groups="dev"` and `dest-branch` (keeping upstream `buildroot` and `zephyr-modules` read-only):
+Removes `clone-depth="1"` on all 6 writable repositories and tags them with `groups="dev"` and `dest-branch` (keeping upstream `buildroot`, `armbian-build`, and `zephyr-modules` read-only):
 
 ```bash
 mkdir t153-mainline && cd t153-mainline
@@ -80,7 +80,7 @@ repo forall -g dev -p -c 'git status -s'
 # Switch to local tracking branches matching each dest-branch
 repo forall -g dev -p -c 'git checkout -B "$REPO_RREV" "github/$REPO_RREV"'
 
-# Export Linux/U-Boot patches to br2 and armbian-build
+# Export Linux/U-Boot patches to br2 and armbian external repos
 ./build.sh repo export
 
 # Push all writable repos back to GitHub
@@ -92,7 +92,6 @@ Optional upstream remotes for rebasing:
 ```bash
 git -C <linux-dir> remote add upstream https://github.com/gregkh/linux.git
 git -C <u-boot-dir> remote add upstream https://github.com/u-boot/u-boot.git
-git -C <armbian-build-dir> remote add upstream https://github.com/armbian/build.git
 git -C <zephyr-dir> remote add upstream https://github.com/zephyrproject-rtos/zephyr.git
 ```
 
@@ -106,7 +105,7 @@ git -C <zephyr-dir> remote add upstream https://github.com/zephyrproject-rtos/ze
 | `linux-7.3/` | [`0b1000/linux-sun8i-t153`](https://github.com/0b1000/linux-sun8i-t153) | [`sun8i-t153/7.3`](https://github.com/0b1000/linux-sun8i-t153/tree/sun8i-t153/7.3) | [`v7.3.11`](https://github.com/gregkh/linux/tree/v7.3.11) |
 | `u-boot-2026.10/` | [`0b1000/u-boot-sun8i-t153`](https://github.com/0b1000/u-boot-sun8i-t153) | [`sun8i-t153/2026.10`](https://github.com/0b1000/u-boot-sun8i-t153/tree/sun8i-t153/2026.10) | [`v2026.10`](https://github.com/u-boot/u-boot/tree/v2026.10) |
 | `br2-sun8i-t153-2026.08/` | [`0b1000/br2-sun8i-t153`](https://github.com/0b1000/br2-sun8i-t153) | [`main`](https://github.com/0b1000/br2-sun8i-t153/tree/main) | — |
-| `armbian-build-26.11/` | [`0b1000/armbian-build-sun8i-t153`](https://github.com/0b1000/armbian-build-sun8i-t153) | [`sun8i-t153/26.11`](https://github.com/0b1000/armbian-build-sun8i-t153/tree/sun8i-t153/26.11) | [`v26.11.0-trunk.176`](https://github.com/armbian/build/tree/v26.11.0-trunk.176) |
+| `armbian-sun8i-t153-26.11/` | [`0b1000/armbian-sun8i-t153`](https://github.com/0b1000/armbian-sun8i-t153) | [`main`](https://github.com/0b1000/armbian-sun8i-t153/tree/main) | — |
 | `zephyr-4.5/` | [`0b1000/zephyr-sun8i-t153`](https://github.com/0b1000/zephyr-sun8i-t153) | [`sun8i-t153/4.5`](https://github.com/0b1000/zephyr-sun8i-t153/tree/sun8i-t153/4.5) | [`v4.5.1`](https://github.com/zephyrproject-rtos/zephyr/tree/v4.5.1) |
 
 ### Upstream Frameworks (`default,upstream`, read-only)
@@ -114,6 +113,7 @@ git -C <zephyr-dir> remote add upstream https://github.com/zephyrproject-rtos/ze
 | Path | Repository | Tag |
 | :--- | :--- | :--- |
 | `buildroot-2026.08/` | [`buildroot/buildroot`](https://github.com/buildroot/buildroot) | [`2026.08.3`](https://github.com/buildroot/buildroot/tree/2026.08.3) |
+| `armbian-build-26.11/` | [`armbian/build`](https://github.com/armbian/build) | [`v26.11.0-trunk.176`](https://github.com/armbian/build/tree/v26.11.0-trunk.176) |
 
 ### Pinned Dependencies (`default,upstream`, read-only)
 

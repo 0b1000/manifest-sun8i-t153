@@ -1,12 +1,12 @@
 # Armbian
 
-Armbian build framework port for **Alientek ATK-DLT153S (`sun8i-t153`)**, producing bootable TF card images (Debian 13 `trixie`, `armhf`, minimal CLI) and upgradeable `.deb` packages. See [Workspace Layout](../README.md#workspace-layout) and `default.xml` for the current directory and branch.
+Upstream Armbian build framework paired with the external `armbian-sun8i-t153` `USERPATCHES_PATH` repository for **Alientek ATK-DLT153S (`sun8i-t153`)**, producing bootable TF card images (Debian 13 `trixie`, `armhf`, minimal CLI) and upgradeable `.deb` packages. See [Workspace Layout](../README.md#workspace-layout) and `default.xml` for current directories and tags.
 
-- **Repository**: `0b1000/armbian-build-sun8i-t153`
-- **Upstream remote (optional for rebase)**: `https://github.com/armbian/build.git`
+- **Upstream Armbian**: [`armbian/build`](https://github.com/armbian/build) (unmodified)
+- **External `USERPATCHES_PATH` repo**: `0b1000/armbian-sun8i-t153` (branch `main`)
 - **Patch directories** (synced via `./build.sh repo export`):
-  - `patch/kernel/archive/sun8i-t153-<x.y>/`
-  - `patch/u-boot/u-boot-sun8i-t153/`
+  - `<armbian-ext>/kernel/archive/sun8i-t153-<x.y>/`
+  - `<armbian-ext>/u-boot/u-boot-sun8i-t153/`
 
 ## 1. Host Prerequisites
 
@@ -16,7 +16,7 @@ Before building after modifying Linux or U-Boot, run `./build.sh repo export` fr
 
 ## 2. Build Full TF Card Image
 
-Run from the project root (`INSTALL_ARMBIAN_FIRMWARE="no"` is set in `sun8i-t153.conf`; `./build.sh` runs `compile.sh` with non-interactive flags and pipes through `cat` to avoid `pv -c` blocking):
+Run from the project root (`INSTALL_ARMBIAN_FIRMWARE="no"` is set in `sun8i-t153.conf`; `./build.sh` passes `USERPATCHES_PATH=<armbian-ext>` and non-interactive flags to `compile.sh`, piping through `cat` to avoid `pv -c` blocking):
 
 ```bash
 ./build.sh armbian build all
@@ -56,6 +56,6 @@ sudo reboot
 ```
 
 > **Notes**:
-> - Armbian keeps peripheral drivers as `=m` in `config/sources/families/sun8i-t153.conf` (rebuild `kernel` `.deb` for updated RPMsg/driver modules).
+> - Armbian keeps peripheral drivers as `=m` in `<armbian-ext>/config/sources/families/sun8i-t153.conf` (rebuild `kernel` `.deb` for updated RPMsg/driver modules).
 > - Optional RGB LCD overlay (`sun8i-t153-atk-dlt153s-rgb-7-600p.dtbo`, SDK placeholder overlay composite target — actual board has no such panel) is built from [kernel.md](kernel.md).
 > - See [`../README.md`](../README.md#serial-consoles) and [`../MAINLINE_UPSTREAM_PROGRESS.md`](../MAINLINE_UPSTREAM_PROGRESS.md) for serial setup and status.
