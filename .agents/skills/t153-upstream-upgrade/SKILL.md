@@ -30,17 +30,30 @@ See [references/repo-upgrade-guides.md](./references/repo-upgrade-guides.md) for
      git format-patch -o "${PATCH_TMP}" "<old-base>..HEAD"
      ```
 2. **Fetch New Base**
-   - Fetch the target upstream tag at `--depth=1` onto a new orphan commit and tag it:
+   - Fetch the target upstream tag at `--depth=1` and create a **re-rooted** snapshot commit preserving the upstream release commit's **exact author, author date, committer, committer date, and raw message** (no `base: ...` rewrite, no local `-s` / `Signed-off-by`), matching `u-boot` (`Prepare v2026.10`) and `zephyr` (`release: Zephyr 4.5.1`):
      ```bash
      git fetch --depth=1 <upstream-remote> "refs/tags/<new-tag>:refs/tags/<new-tag>"
-     git checkout --orphan "upgrade/<new-ver>" "<new-tag>"
-     git commit -m "base: <component> <new-tag>"
-     git tag "base-<new-tag>"
+     UPSTREAM_COMMIT="$(git rev-parse "<new-tag>^{commit}")"
+     MSG_TMP="$(mktemp)"
+     git show -s --format=%B "${UPSTREAM_COMMIT}" > "${MSG_TMP}"
+     ROOT_COMMIT="$(
+       GIT_AUTHOR_NAME="$(git show -s --format=%an "${UPSTREAM_COMMIT}")" \
+       GIT_AUTHOR_EMAIL="$(git show -s --format=%ae "${UPSTREAM_COMMIT}")" \
+       GIT_AUTHOR_DATE="$(git show -s --format=%aI "${UPSTREAM_COMMIT}")" \
+       GIT_COMMITTER_NAME="$(git show -s --format=%cn "${UPSTREAM_COMMIT}")" \
+       GIT_COMMITTER_EMAIL="$(git show -s --format=%ce "${UPSTREAM_COMMIT}")" \
+       GIT_COMMITTER_DATE="$(git show -s --format=%cI "${UPSTREAM_COMMIT}")" \
+       git commit-tree "${UPSTREAM_COMMIT}^{tree}" -F "${MSG_TMP}"
+     )"
+     rm -f "${MSG_TMP}"
+     git checkout -B "upgrade/<new-ver>" "${ROOT_COMMIT}"
+     git tag "base-<new-tag>" "${ROOT_COMMIT}"
      ```
 3. **Diff Old vs New Base**
    - Compare `<old-base>` against `base-<new-tag>` across the paths touched by our patch series and any upstream changes that overlap our adaptation (already-merged patches, changed APIs/bindings, module pin updates).
 4. **Migrate Commits & Resolve Conflicts**
    - Apply patches sequentially with `git am "${PATCH_TMP}"/*.patch`.
+   - For **verbatim upstream/PR backports** (e.g., third-party patches awaiting merge in `zephyr-*` such as the `WX Chen` T153 E907/Luckfox/OpenAMP commits), do **not** add our `Signed-off-by` or rewrite their commit message/author — apply them unchanged so they can be dropped cleanly with `git am --skip` once merged upstream.
    - Drop commits already merged upstream (`git am --skip`), adapt conflicting commits to the new upstream base without reverting unrelated upstream changes, and keep every commit atomic (one logical change per commit) and bisect-safe so future `fixup!` commits map cleanly.
    - Remove `${PATCH_TMP}` when finished.
 5. **Sync Downstream & Metadata**
