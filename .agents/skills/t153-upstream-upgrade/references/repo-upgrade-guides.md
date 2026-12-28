@@ -8,5 +8,5 @@ Current repo directories, versions, branches, and `base-*` tags are tracked in `
 | `u-boot-*` | `git@github.com:0b1000/u-boot-sun8i-t153.git` | `https://github.com/u-boot/u-boot.git` |
 | `zephyr-*` | `git@github.com:0b1000/zephyr-sun8i-t153.git` | `https://github.com/zephyrproject-rtos/zephyr.git` |
 | `armbian-build-*` | *(unmodified upstream)* | `https://github.com/armbian/build.git` |
-| `armbian-sun8i-t153-*` | `git@github.com:0b1000/armbian-sun8i-t153.git` | *(external `USERPATCHES_PATH` repo)* |
+| `armbian-[0-9]*` | `git@github.com:0b1000/armbian-sun8i-t153.git` | *(external `USERPATCHES_PATH` repo)* |
 | `buildroot-*` | *(unmodified upstream)* | `https://github.com/buildroot/buildroot.git` |

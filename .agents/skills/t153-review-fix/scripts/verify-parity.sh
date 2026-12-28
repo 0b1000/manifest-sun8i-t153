@@ -49,8 +49,8 @@ resolve_base_ref() {
 L="$(find_unique_dir "${ROOT}/linux-*" "Linux" 1)"
 U="$(find_unique_dir "${ROOT}/u-boot-*" "U-Boot" 1)"
 Z="$(find_unique_dir "${ROOT}/zephyr-*" "Zephyr" 1)"
-A="$(find_unique_dir "${ROOT}/armbian-sun8i-t153-*" "Armbian external" 1)"
-B="$(find_unique_dir "${ROOT}/br2-sun8i-t153-*" "Buildroot external" 1)"
+A="$(find_unique_dir "${ROOT}/armbian-[0-9]*" "Armbian external" 1)"
+B="$(find_unique_dir "${ROOT}/br2-[0-9]*" "Buildroot external" 1)"
 M="${ROOT}/manifest"
 
 ARMBIAN_LINUX_PATCHES="$(find_unique_dir "${A}/kernel/archive/sun8i-t153-*" "Armbian Linux patch")"
@@ -243,7 +243,7 @@ while IFS= read -r tok; do
     stale_hits=$((stale_hits + 1))
     fail=1
   fi
-done < <(grep -rohE '(linux|u-boot|buildroot|br2-sun8i-t153|armbian-build|armbian-sun8i-t153|zephyr)-[0-9]+(\.[0-9]+)+' "${M}/README.md" "${M}/docs" | sort -u || true)
+done < <(grep -rohE '(linux|u-boot|buildroot|br2|armbian-build|armbian|zephyr)-[0-9]+(\.[0-9]+)+' "${M}/README.md" "${M}/docs" | sort -u || true)
 if [[ "${stale_hits}" -eq 0 ]]; then
   echo "MATCH  README.md & docs/*.md have no stale versioned repo dirs"
 fi

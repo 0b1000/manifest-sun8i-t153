@@ -33,7 +33,7 @@
            revision="refs/tags/2026.08.3"
            clone-depth="1" />
   <project name="br2-sun8i-t153"
-           path="br2-sun8i-t153-2026.08"
+           path="br2-2026.08"
            revision="main" />
 
   <!-- Armbian (unmodified upstream) + external USERPATCHES_PATH repo -->
@@ -43,7 +43,7 @@
            revision="refs/tags/v26.11.0-trunk.176"
            clone-depth="1" />
   <project name="armbian-sun8i-t153"
-           path="armbian-sun8i-t153-26.11"
+           path="armbian-26.11"
            revision="main" />
 
   <!-- E907 Zephyr RTOS -->
