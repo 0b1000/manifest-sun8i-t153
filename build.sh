@@ -35,12 +35,13 @@ load_manifest_paths() {
         u-boot-sun8i-t153)        UBOOT_DIR="${MAINLINE_DIR}/${rel}" ;;
         buildroot)                BR2_DIR="${MAINLINE_DIR}/${rel}" ;;
         br2-sun8i-t153)           BR2_EXT_DIR="${MAINLINE_DIR}/${rel}" ;;
-        armbian-build-sun8i-t153) ARMBIAN_DIR="${MAINLINE_DIR}/${rel}" ;;
+        build)                    ARMBIAN_DIR="${MAINLINE_DIR}/${rel}" ;;
+        armbian-sun8i-t153)       ARMBIAN_EXT_DIR="${MAINLINE_DIR}/${rel}" ;;
         zephyr-sun8i-t153)        ZEPHYR_DIR="${MAINLINE_DIR}/${rel}" ;;
       esac
     fi
   done
-  for var in LINUX_DIR UBOOT_DIR BR2_DIR BR2_EXT_DIR ARMBIAN_DIR ZEPHYR_DIR; do
+  for var in LINUX_DIR UBOOT_DIR BR2_DIR BR2_EXT_DIR ARMBIAN_DIR ARMBIAN_EXT_DIR ZEPHYR_DIR; do
     [[ -n "${!var:-}" ]] || { echo "ERROR: Failed to resolve ${var} from ${MANIFEST_XML}" >&2; exit 1; }
   done
 }
@@ -147,6 +148,7 @@ Usage: ./build.sh armbian <action> [args...]
 
   build [all|kernel|uboot]  Build Armbian image or .deb packages (default: all)
   exec [--] <args...>       Run ./compile.sh <args...> in $(basename "${ARMBIAN_DIR}")
+                            with USERPATCHES_PATH=$(basename "${ARMBIAN_EXT_DIR}")
 EOF
 }
 
@@ -169,7 +171,7 @@ Usage: ./build.sh repo <action>
 
   status                    Show git status across all writable repositories
   check                     Run checkpatch on Linux (--strict) and U-Boot
-  export                    Export Linux/U-Boot patches to br2 and armbian-build
+  export                    Export Linux/U-Boot patches to br2 and armbian external repos
 EOF
 }
 

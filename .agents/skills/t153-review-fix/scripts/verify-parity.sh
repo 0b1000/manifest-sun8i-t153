@@ -49,19 +49,19 @@ resolve_base_ref() {
 L="$(find_unique_dir "${ROOT}/linux-*" "Linux" 1)"
 U="$(find_unique_dir "${ROOT}/u-boot-*" "U-Boot" 1)"
 Z="$(find_unique_dir "${ROOT}/zephyr-*" "Zephyr" 1)"
-A="$(find_unique_dir "${ROOT}/armbian-build-*" "Armbian" 1)"
+A="$(find_unique_dir "${ROOT}/armbian-sun8i-t153-*" "Armbian external" 1)"
 B="$(find_unique_dir "${ROOT}/br2-sun8i-t153-*" "Buildroot external" 1)"
 M="${ROOT}/manifest"
 
-ARMBIAN_LINUX_PATCHES="$(find_unique_dir "${A}/patch/kernel/archive/sun8i-t153-*" "Armbian Linux patch")"
-ARMBIAN_UBOOT_PATCHES="${A}/patch/u-boot/u-boot-sun8i-t153"
+ARMBIAN_LINUX_PATCHES="$(find_unique_dir "${A}/kernel/archive/sun8i-t153-*" "Armbian Linux patch")"
+ARMBIAN_UBOOT_PATCHES="${A}/u-boot/u-boot-sun8i-t153"
 BR2_LINUX_PATCHES="${B}/board/alientek/atk-dlt153s/patches/linux"
 BR2_UBOOT_PATCHES="${B}/board/alientek/atk-dlt153s/patches/uboot"
 
 L_BASE="$(resolve_base_ref "${L}" "")"
 U_BASE="$(resolve_base_ref "${U}" "")"
 Z_BASE="$(resolve_base_ref "${Z}" "")"
-A_BASE="$(resolve_base_ref "${A}" "")"
+A_BASE="$(resolve_base_ref "${A}" "origin/main")"
 B_BASE="$(resolve_base_ref "${B}" "origin/main")"
 M_BASE="$(resolve_base_ref "${M}" "origin/main")"
 
@@ -149,7 +149,7 @@ check_single_patch_commit() {
   fi
 }
 
-check_single_patch_commit "${A}" "${A_BASE}..HEAD" "armbian" "${ARMBIAN_LINUX_PATCHES}" "${ARMBIAN_UBOOT_PATCHES}"
+check_single_patch_commit "${A}" "HEAD" "armbian" "${ARMBIAN_LINUX_PATCHES}" "${ARMBIAN_UBOOT_PATCHES}"
 check_single_patch_commit "${B}" "HEAD" "br2" "${BR2_LINUX_PATCHES}" "${BR2_UBOOT_PATCHES}"
 
 echo "=== 3. Linux vs U-Boot DTS & dt-bindings Parity (dynamic from git diff) ==="
@@ -243,7 +243,7 @@ while IFS= read -r tok; do
     stale_hits=$((stale_hits + 1))
     fail=1
   fi
-done < <(grep -rohE '(linux|u-boot|buildroot|br2-sun8i-t153|armbian-build|zephyr)-[0-9]+(\.[0-9]+)+' "${M}/README.md" "${M}/docs" | sort -u || true)
+done < <(grep -rohE '(linux|u-boot|buildroot|br2-sun8i-t153|armbian-build|armbian-sun8i-t153|zephyr)-[0-9]+(\.[0-9]+)+' "${M}/README.md" "${M}/docs" | sort -u || true)
 if [[ "${stale_hits}" -eq 0 ]]; then
   echo "MATCH  README.md & docs/*.md have no stale versioned repo dirs"
 fi

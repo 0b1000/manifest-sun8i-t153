@@ -8,7 +8,7 @@ cmd_repo_status() {
     "${LINUX_DIR}"
     "${UBOOT_DIR}"
     "${BR2_EXT_DIR}"
-    "${ARMBIAN_DIR}"
+    "${ARMBIAN_EXT_DIR}"
     "${ZEPHYR_DIR}"
   )
   for r in "${repos[@]}"; do
@@ -54,8 +54,8 @@ cmd_repo_export() {
     die "Cannot derive Linux version from LINUX_DIR='${LINUX_DIR}'."
   local br2_linux_patches="${BR2_EXT_DIR}/board/alientek/atk-dlt153s/patches/linux"
   local br2_uboot_patches="${BR2_EXT_DIR}/board/alientek/atk-dlt153s/patches/uboot"
-  local armbian_linux_patches="${ARMBIAN_DIR}/patch/kernel/archive/sun8i-t153-${linux_ver}"
-  local armbian_uboot_patches="${ARMBIAN_DIR}/patch/u-boot/u-boot-sun8i-t153"
+  local armbian_linux_patches="${ARMBIAN_EXT_DIR}/kernel/archive/sun8i-t153-${linux_ver}"
+  local armbian_uboot_patches="${ARMBIAN_EXT_DIR}/u-boot/u-boot-sun8i-t153"
 
   local linux_base uboot_base tmp_dir
   linux_base="$(resolve_base_tag "${LINUX_DIR}" 1)"

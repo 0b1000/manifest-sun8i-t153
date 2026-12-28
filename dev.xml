@@ -2,6 +2,7 @@
 <manifest>
   <remote name="github" fetch="ssh://git@github.com/0b1000" />
   <remote name="buildroot" fetch="https://github.com/buildroot" />
+  <remote name="armbian" fetch="https://github.com/armbian" />
   <remote name="zephyr" fetch="https://github.com/zephyrproject-rtos" />
 
   <default remote="github" sync-j="4" />
@@ -36,17 +37,23 @@
            revision="main"
            dest-branch="main"
            groups="default,dev" />
-  <project name="armbian-build-sun8i-t153"
-           path="armbian-build-26.11"
-           revision="sun8i-t153/26.11"
-           dest-branch="sun8i-t153/26.11"
+  <project name="armbian-sun8i-t153"
+           path="armbian-sun8i-t153-26.11"
+           revision="main"
+           dest-branch="main"
            groups="default,dev" />
 
-  <!-- Read-only unmodified upstream Buildroot -->
+  <!-- Read-only unmodified upstream Buildroot and Armbian -->
   <project name="buildroot"
            remote="buildroot"
            path="buildroot-2026.08"
            revision="refs/tags/2026.08.3"
+           clone-depth="1"
+           groups="default,upstream" />
+  <project name="build"
+           remote="armbian"
+           path="armbian-build-26.11"
+           revision="refs/tags/v26.11.0-trunk.176"
            clone-depth="1"
            groups="default,upstream" />
 
