@@ -38,7 +38,7 @@ Key outputs under `out/<u-boot-dir>/`:
 # Checkpatch against the repo's base-* tag (must report 0 errors)
 ./build.sh uboot check
 
-# Export identical patch series into br2-sun8i-t153 and armbian-sun8i-t153
+# Export identical patch series into buildroot-sun8i-t153 and armbian-sun8i-t153
 ./build.sh repo export
 ```
 

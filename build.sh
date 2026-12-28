@@ -34,7 +34,7 @@ load_manifest_paths() {
         linux-sun8i-t153)         LINUX_DIR="${MAINLINE_DIR}/${rel}" ;;
         u-boot-sun8i-t153)        UBOOT_DIR="${MAINLINE_DIR}/${rel}" ;;
         buildroot)                BR2_DIR="${MAINLINE_DIR}/${rel}" ;;
-        br2-sun8i-t153)           BR2_EXT_DIR="${MAINLINE_DIR}/${rel}" ;;
+        buildroot-sun8i-t153)     BR2_EXT_DIR="${MAINLINE_DIR}/${rel}" ;;
         build)                    ARMBIAN_DIR="${MAINLINE_DIR}/${rel}" ;;
         armbian-sun8i-t153)       ARMBIAN_EXT_DIR="${MAINLINE_DIR}/${rel}" ;;
         zephyr-sun8i-t153)        ZEPHYR_DIR="${MAINLINE_DIR}/${rel}" ;;

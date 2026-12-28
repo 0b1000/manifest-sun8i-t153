@@ -32,7 +32,7 @@
            revision="sun8i-t153/2026.10"
            dest-branch="sun8i-t153/2026.10"
            groups="default,dev" />
-  <project name="br2-sun8i-t153"
+  <project name="buildroot-sun8i-t153"
            path="ext/buildroot"
            revision="main"
            dest-branch="main"

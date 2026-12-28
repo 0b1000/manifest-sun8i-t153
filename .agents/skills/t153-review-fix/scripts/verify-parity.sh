@@ -77,7 +77,7 @@ L="$(project_dir "linux-sun8i-t153")"
 U="$(project_dir "u-boot-sun8i-t153")"
 Z="$(project_dir "zephyr-sun8i-t153")"
 A="$(project_dir "armbian-sun8i-t153")"
-B="$(project_dir "br2-sun8i-t153")"
+B="$(project_dir "buildroot-sun8i-t153")"
 
 ARMBIAN_LINUX_PATCHES="$(find_unique_dir "${A}/kernel/archive/sun8i-t153-*" "Armbian Linux patch")"
 ARMBIAN_UBOOT_PATCHES="${A}/u-boot/u-boot-sun8i-t153"

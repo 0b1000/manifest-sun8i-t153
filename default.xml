@@ -32,7 +32,7 @@
            path="upstream/buildroot"
            revision="refs/tags/2026.08.3"
            clone-depth="1" />
-  <project name="br2-sun8i-t153"
+  <project name="buildroot-sun8i-t153"
            path="ext/buildroot"
            revision="main" />
 
