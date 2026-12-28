@@ -29,7 +29,7 @@ See [references/repo-upgrade-guides.md](./references/repo-upgrade-guides.md) for
      PATCH_TMP="$(mktemp -d)"
      git format-patch -o "${PATCH_TMP}" "<old-base>..HEAD"
      ```
-2. **Fetch New Base**
+2. **Fetch New Base** *(patched core repos `linux-*`, `u-boot-*`, `zephyr-*` only; for unmodified upstream `buildroot-*` and `armbian-build-*`, skip steps 1–4 and only bump `revision="refs/tags/..."` / `path=` in `default.xml` and `dev.xml`)*
    - Fetch the target upstream tag at `--depth=1` and create a **re-rooted** snapshot commit preserving the upstream release commit's **exact author, author date, committer, committer date, and raw message** (no `base: ...` rewrite, no local `-s` / `Signed-off-by`), matching `u-boot` (`Prepare v2026.10`) and `zephyr` (`release: Zephyr 4.5.1`):
      ```bash
      git fetch --depth=1 <upstream-remote> "refs/tags/<new-tag>:refs/tags/<new-tag>"
